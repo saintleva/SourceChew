@@ -54,7 +54,7 @@ class KtorDownloadBranchApiService(
                     streamChannelToFile(response, tempZipPath, fileSystem, onProgress)
                     Result.Success(Unit)
                 } else {
-                    Result.Failure(BaseKtorResourceApiService.mapDetailsError(response))
+                    Result.Failure(mapDetailsError(response))
                 }
             }
         }

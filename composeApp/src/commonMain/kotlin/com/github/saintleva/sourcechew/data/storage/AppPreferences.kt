@@ -14,6 +14,8 @@ data class AppPreferences(
     val ownerSearchConditions: OwnerSearchConditions = OwnerSearchConditions.default,
 ) {
     companion object {
+        val default = AppPreferences()
+
         val AppSettingsLens = object : Lens<AppPreferences, AppSettings> {
             override fun get(whole: AppPreferences) = whole.appSettings
             override fun set(whole: AppPreferences, part: AppSettings) = whole.copy(appSettings = part)

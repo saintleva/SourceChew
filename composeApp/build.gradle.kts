@@ -140,6 +140,7 @@ kotlin {
                 implementation(libs.paginator.offset)
                 implementation(libs.cmp.clipboard)
                 implementation(libs.okio)
+                implementation(libs.datastore.core)
             }
         }
 

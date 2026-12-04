@@ -26,6 +26,20 @@ class BranchData(
     val paginator: Paginator<Branch>
 )
 
+/**
+ * UseCase for parallel initialization of repository branch data.
+ *
+ * ### Error Handling Contracts:
+ * - **Default Branch Details ([BranchData.default])**: Failures during fetching default branch details
+ *   are caught and wrapped into a [BranchDetailsResult] sealed hierarchy ([BranchDetailsResult.Success],
+ *   [BranchDetailsResult.NonExistent], [BranchDetailsResult.Error], or [BranchDetailsResult.InfrastructureError]).
+ *   This allows UI components to display appropriate header states without failing the UseCase.
+ * - **Branch List Paginator ([BranchData.paginator])**: Failure when fetching paged branch lists throws a
+ *   [PagingBranchesException] inside the paginator's `load` block, as required by the paginator library's
+ *   error state contract.
+ * - **Settings**: App settings reads are guaranteed safe against DataStore I/O errors by returning
+ *   default preferences on storage failure, ensuring `coroutineScope` execution is not interrupted.
+ */
 interface FetchBranchesUseCase {
     suspend operator fun invoke(repoRef: RepoRef): BranchData
 }

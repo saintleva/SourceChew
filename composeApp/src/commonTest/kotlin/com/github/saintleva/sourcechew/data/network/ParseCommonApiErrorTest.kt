@@ -23,7 +23,7 @@ class ParseCommonApiErrorTest : FunSpec({
             }
         }
         val response: HttpResponse = client.get("https://api.github.com/test")
-        BaseKtorApiService.mapCommonApiError(response) shouldBe CommonApiError.Unauthorized
+        mapCommonApiError(response) shouldBe CommonApiError.Unauthorized
     }
 
     test("maps 429 TooManyRequests to CommonApiError.RateLimitExceeded") {
@@ -35,7 +35,7 @@ class ParseCommonApiErrorTest : FunSpec({
             }
         }
         val response: HttpResponse = client.get("https://api.github.com/test")
-        BaseKtorApiService.mapCommonApiError(response) shouldBe CommonApiError.RateLimitExceeded
+        mapCommonApiError(response) shouldBe CommonApiError.RateLimitExceeded
     }
 
     test("maps 403 Forbidden with x-ratelimit-remaining=0 to RateLimitExceeded") {
@@ -51,7 +51,7 @@ class ParseCommonApiErrorTest : FunSpec({
             }
         }
         val response: HttpResponse = client.get("https://api.github.com/test")
-        BaseKtorApiService.mapCommonApiError(response) shouldBe CommonApiError.RateLimitExceeded
+        mapCommonApiError(response) shouldBe CommonApiError.RateLimitExceeded
     }
 
     test("maps 403 Forbidden with retry-after header to RateLimitExceeded") {
@@ -67,7 +67,7 @@ class ParseCommonApiErrorTest : FunSpec({
             }
         }
         val response: HttpResponse = client.get("https://api.github.com/test")
-        BaseKtorApiService.mapCommonApiError(response) shouldBe CommonApiError.RateLimitExceeded
+        mapCommonApiError(response) shouldBe CommonApiError.RateLimitExceeded
     }
 
     test("maps 403 Forbidden without rate limit headers to CommonAccessError even if body contains 'rate limit'") {
@@ -82,7 +82,7 @@ class ParseCommonApiErrorTest : FunSpec({
             }
         }
         val response: HttpResponse = client.get("https://api.github.com/test")
-        BaseKtorApiService.mapCommonApiError(response) shouldBe CommonApiError.CommonAccessError
+        mapCommonApiError(response) shouldBe CommonApiError.CommonAccessError
     }
 
     test("maps 403 Forbidden without rate limit headers to CommonAccessError") {
@@ -97,7 +97,7 @@ class ParseCommonApiErrorTest : FunSpec({
             }
         }
         val response: HttpResponse = client.get("https://api.github.com/test")
-        BaseKtorApiService.mapCommonApiError(response) shouldBe CommonApiError.CommonAccessError
+        mapCommonApiError(response) shouldBe CommonApiError.CommonAccessError
     }
 
     test("maps 400 BadRequest to CommonApiError.BadRequest with parsed message") {
@@ -112,10 +112,10 @@ class ParseCommonApiErrorTest : FunSpec({
             }
         }
         val response: HttpResponse = client.get("https://api.github.com/test")
-        BaseKtorApiService.mapCommonApiError(response) shouldBe CommonApiError.BadRequest("Problems parsing JSON")
+        mapCommonApiError(response) shouldBe CommonApiError.BadRequest("Problems parsing JSON")
     }
 
-    test("maps 404 NotFound to DetailsError.ResourceNotFound via BaseKtorResourceApiService") {
+    test("maps 404 NotFound to DetailsError.ResourceNotFound via mapDetailsError") {
         val client = HttpClient(MockEngine) {
             engine {
                 addHandler {
@@ -124,7 +124,7 @@ class ParseCommonApiErrorTest : FunSpec({
             }
         }
         val response: HttpResponse = client.get("https://api.github.com/test")
-        BaseKtorResourceApiService.mapDetailsError(response) shouldBe DetailsError.ResourceNotFound
+        mapDetailsError(response) shouldBe DetailsError.ResourceNotFound
     }
 
     test("maps 409 Conflict to CommonApiError.Conflict with parsed message") {
@@ -139,7 +139,7 @@ class ParseCommonApiErrorTest : FunSpec({
             }
         }
         val response: HttpResponse = client.get("https://api.github.com/test")
-        BaseKtorApiService.mapCommonApiError(response) shouldBe CommonApiError.Conflict("Update is not a fast forward")
+        mapCommonApiError(response) shouldBe CommonApiError.Conflict("Update is not a fast forward")
     }
 
     test("maps 422 UnprocessableEntity to CommonApiError.UnprocessableEntity with parsed message") {
@@ -154,7 +154,7 @@ class ParseCommonApiErrorTest : FunSpec({
             }
         }
         val response: HttpResponse = client.get("https://api.github.com/test")
-        BaseKtorApiService.mapCommonApiError(response) shouldBe CommonApiError.UnprocessableEntity("Validation Failed")
+        mapCommonApiError(response) shouldBe CommonApiError.UnprocessableEntity("Validation Failed")
     }
 
     test("maps 500..599 status to CommonApiError.ServerError") {
@@ -166,7 +166,7 @@ class ParseCommonApiErrorTest : FunSpec({
             }
         }
         val response: HttpResponse = client.get("https://api.github.com/test")
-        BaseKtorApiService.mapCommonApiError(response) shouldBe CommonApiError.ServerError
+        mapCommonApiError(response) shouldBe CommonApiError.ServerError
     }
 
     test("maps other 4xx errors to CommonApiError.UnknownApiError with message") {
@@ -181,6 +181,6 @@ class ParseCommonApiErrorTest : FunSpec({
             }
         }
         val response: HttpResponse = client.get("https://api.github.com/test")
-        BaseKtorApiService.mapCommonApiError(response) shouldBe CommonApiError.UnknownApiError(402, "Payment required")
+        mapCommonApiError(response) shouldBe CommonApiError.UnknownApiError(402, "Payment required")
     }
 })
