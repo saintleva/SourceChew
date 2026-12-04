@@ -26,7 +26,11 @@ kotlin {
 
         namespace = "com.github.saintleva.sourcechew.composeapp"
         minSdk = libs.versions.android.minSdk.get().toInt()
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
 
         packaging {
             resources {
@@ -59,7 +63,6 @@ kotlin {
         binaries.executable()
     }
     
-    @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser()
         binaries.executable()
@@ -216,7 +219,7 @@ kotlin {
         getByName("jsMain") {
             dependsOn(webMain)
             dependencies {
-                implementation(devNpm("path-browserify", "1.0.1"))
+                npmDev("path-browserify", "1.0.1")
             }
         }
 
