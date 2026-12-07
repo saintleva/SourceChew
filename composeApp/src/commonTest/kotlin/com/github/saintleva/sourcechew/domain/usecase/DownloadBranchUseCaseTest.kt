@@ -3,7 +3,6 @@ package com.github.saintleva.sourcechew.domain.usecase
 import com.github.saintleva.sourcechew.domain.models.BranchRef
 import com.github.saintleva.sourcechew.domain.models.DownloadBranchStatus
 import com.github.saintleva.sourcechew.domain.models.RepoRef
-import com.github.saintleva.sourcechew.domain.repository.BranchDownloadListener
 import com.github.saintleva.sourcechew.domain.repository.DownloadBranchRepository
 import com.github.saintleva.sourcechew.domain.result.DetailsError
 import com.github.saintleva.sourcechew.domain.result.DownloadBranchError
@@ -21,14 +20,14 @@ class DownloadBranchUseCaseTest : FunSpec({
 
     test("emits Downloading, Extracting with progress, and Success on happy path") {
         val fakeRepo = object : DownloadBranchRepository {
-            override suspend fun downloadAndExtractBranch(
+            override suspend fun downloadBranch(
                 branchRef: BranchRef,
-                listener: BranchDownloadListener
+                onProgress: (DownloadBranchStatus) -> Unit
             ): Result<String, DetailsError> {
-                listener.onDownloadProgress(500L, 1000L)
-                listener.onDownloadProgress(1000L, 1000L)
-                listener.onExtractProgress(5, 10)
-                listener.onExtractProgress(10, 10)
+                onProgress(DownloadBranchStatus.Downloading(500L, 1000L))
+                onProgress(DownloadBranchStatus.Downloading(1000L, 1000L))
+                onProgress(DownloadBranchStatus.Extracting(5, 10))
+                onProgress(DownloadBranchStatus.Extracting(10, 10))
                 return Result.Success("/path/to/extracted/main")
             }
         }
@@ -46,9 +45,9 @@ class DownloadBranchUseCaseTest : FunSpec({
 
     test("emits Failed on repository download error") {
         val fakeRepo = object : DownloadBranchRepository {
-            override suspend fun downloadAndExtractBranch(
+            override suspend fun downloadBranch(
                 branchRef: BranchRef,
-                listener: BranchDownloadListener
+                onProgress: (DownloadBranchStatus) -> Unit
             ): Result<String, DetailsError> {
                 return Result.Failure(DetailsError.ResourceNotFound)
             }

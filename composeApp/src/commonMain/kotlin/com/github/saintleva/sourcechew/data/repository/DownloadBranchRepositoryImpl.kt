@@ -1,10 +1,10 @@
 package com.github.saintleva.sourcechew.data.repository
 
 import com.github.saintleva.sourcechew.data.network.DownloadBranchApiService
-import com.github.saintleva.sourcechew.data.storage.BranchStorage
+import com.github.saintleva.sourcechew.data.storage.content.BranchStorage
 import com.github.saintleva.sourcechew.domain.coroutines.KeyedMutex
 import com.github.saintleva.sourcechew.domain.models.BranchRef
-import com.github.saintleva.sourcechew.domain.repository.BranchDownloadListener
+import com.github.saintleva.sourcechew.domain.models.DownloadBranchStatus
 import com.github.saintleva.sourcechew.domain.repository.DownloadBranchRepository
 import com.github.saintleva.sourcechew.domain.result.DetailsError
 import com.github.saintleva.sourcechew.domain.result.Result
@@ -17,9 +17,9 @@ class DownloadBranchRepositoryImpl(
     private val keyedMutex: KeyedMutex<BranchRef> = KeyedMutex()
 ) : DownloadBranchRepository {
 
-    override suspend fun downloadAndExtractBranch(
+    override suspend fun downloadBranch(
         branchRef: BranchRef,
-        listener: BranchDownloadListener
+        onProgress: (DownloadBranchStatus) -> Unit
     ): Result<String, DetailsError> {
         return keyedMutex.withLock(branchRef) {
             val tempZipPath = branchStorage.getTempZipPath(branchRef)
@@ -31,7 +31,7 @@ class DownloadBranchRepositoryImpl(
                     tempZipPath = tempZipPath,
                     fileSystem = fileSystem,
                     onProgress = { bytesDownloaded, totalBytes ->
-                        listener.onDownloadProgress(bytesDownloaded, totalBytes)
+                        onProgress(DownloadBranchStatus.Downloading(bytesDownloaded, totalBytes))
                     }
                 )
 
@@ -41,7 +41,7 @@ class DownloadBranchRepositoryImpl(
                             zipPath = tempZipPath,
                             targetDirPath = targetDirPath,
                             onExtractProgress = { filesExtracted, totalFiles ->
-                                listener.onExtractProgress(filesExtracted, totalFiles)
+                                onProgress(DownloadBranchStatus.Extracting(filesExtracted, totalFiles))
                             }
                         )
                         Result.Success(extractedDir)

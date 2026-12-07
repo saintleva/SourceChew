@@ -1,5 +1,6 @@
 package com.github.saintleva.sourcechew.data.storage
 
+import com.github.saintleva.sourcechew.data.storage.content.OkioBranchStorage
 import com.github.saintleva.sourcechew.domain.models.BranchRef
 import com.github.saintleva.sourcechew.domain.models.RepoRef
 import io.kotest.core.spec.style.FunSpec
@@ -10,7 +11,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import okio.FileSystem
 import okio.buffer
-import okio.use
 
 class OkioBranchStorageTest : FunSpec({
 

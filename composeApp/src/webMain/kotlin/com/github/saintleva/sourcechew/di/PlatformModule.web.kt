@@ -4,6 +4,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.okio.WebLocalStorage
 import com.github.saintleva.sourcechew.data.storage.AppPreferences
+import okio.FileSystem
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
+import org.koin.core.qualifier.qualifier
 import org.koin.dsl.module
 
 
@@ -18,5 +22,15 @@ val webCommonModule = module {
                 name = PREFS_DATA_STORE_FILE_NAME
             )
         )
+    }
+
+    single<FileSystem> {
+        FakeFileSystem().apply {
+            createDirectories("/repos".toPath())
+        }
+    }
+
+    single<okio.Path>(qualifier("BranchStorageDirectory")) {
+        "/repos".toPath()
     }
 }

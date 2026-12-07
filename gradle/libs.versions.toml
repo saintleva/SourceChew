@@ -53,6 +53,7 @@ ksafe = "3.3.2"
 kmp-toolkit = "3.5.43"
 monitor = "1.8.0"
 coil = "3.6.3"
+kmp-zip = "2.1.0"
 
 [libraries]
 
@@ -109,6 +110,8 @@ datastore-core = { group = "androidx.datastore", name = "datastore-core", versio
 datastore-core-okio = { group = "androidx.datastore", name = "datastore-core-okio", version.ref = "datastore" }
 datastore-preferences-core = { group = "androidx.datastore", name = "datastore-preferences-core", version.ref = "datastore" }
 okio = { group = "com.squareup.okio", name = "okio", version.ref = "okio" }
+okio-fakefilesystem = { group = "com.squareup.okio", name = "okio-fakefilesystem", version.ref = "okio" }
+kmp-zip-okio = { group = "no.synth", name = "kmp-zip-okio", version.ref = "kmp-zip" }
 multiplatform-settings = { group = "com.russhwolf", name = "multiplatform-settings", version.ref = "multiplatform-settings" }
 
 napier = { group = "io.github.aakira", name = "napier", version.ref = "napier" }

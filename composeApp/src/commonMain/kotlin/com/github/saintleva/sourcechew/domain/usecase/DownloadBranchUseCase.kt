@@ -2,14 +2,12 @@ package com.github.saintleva.sourcechew.domain.usecase
 
 import com.github.saintleva.sourcechew.domain.models.BranchRef
 import com.github.saintleva.sourcechew.domain.models.DownloadBranchStatus
-import com.github.saintleva.sourcechew.domain.repository.BranchDownloadListener
 import com.github.saintleva.sourcechew.domain.repository.DownloadBranchRepository
 import com.github.saintleva.sourcechew.domain.result.AppException
 import com.github.saintleva.sourcechew.domain.result.DownloadBranchError
 import com.github.saintleva.sourcechew.domain.result.Result
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
@@ -26,18 +24,11 @@ class DownloadBranchUseCaseImpl(
         send(DownloadBranchStatus.Downloading(bytesDownloaded = 0L, totalBytes = null))
 
         try {
-            val result = downloadBranchRepository.downloadAndExtractBranch(
+            val result = downloadBranchRepository.downloadBranch(
                 branchRef = branchRef,
-                listener = object : BranchDownloadListener {
-                    override fun onDownloadProgress(bytesDownloaded: Long, totalBytes: Long?) {
-                        // trySend emits progress non-blockingly; if channel is closed or full, result is safely dropped
-                        trySend(DownloadBranchStatus.Downloading(bytesDownloaded, totalBytes))
-                    }
-
-                    override fun onExtractProgress(filesExtracted: Int, totalFiles: Int?) {
-                        // trySend emits progress non-blockingly; if channel is closed or full, result is safely dropped
-                        trySend(DownloadBranchStatus.Extracting(filesExtracted, totalFiles))
-                    }
+                onProgress = { status ->
+                    // trySend emits progress non-blockingly; if channel is closed or full, result is safely dropped
+                    trySend(status)
                 }
             )
 

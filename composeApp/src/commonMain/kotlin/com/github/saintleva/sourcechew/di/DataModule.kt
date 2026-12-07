@@ -4,6 +4,7 @@ import androidx.datastore.core.okio.OkioSerializer
 import com.github.saintleva.sourcechew.data.network.KtorOwnerDetailsApiService
 import com.github.saintleva.sourcechew.data.network.KtorOwnerReposApiService
 import com.github.saintleva.sourcechew.data.network.KtorBranchesApiService
+import com.github.saintleva.sourcechew.data.network.KtorDownloadBranchApiService
 import com.github.saintleva.sourcechew.data.network.KtorMembersApiService
 import com.github.saintleva.sourcechew.data.network.KtorUserOrgsApiService
 import com.github.saintleva.sourcechew.data.network.KtorRepoDetailsApiService
@@ -15,16 +16,22 @@ import com.github.saintleva.sourcechew.domain.repository.DownloadBranchRepositor
 import com.github.saintleva.sourcechew.domain.repository.OwnerReposRepository
 import com.github.saintleva.sourcechew.data.network.RepoDetailsApiService
 import com.github.saintleva.sourcechew.data.network.createHttpClient
+import com.github.saintleva.sourcechew.data.repository.BranchContentRepositoryImpl
+import com.github.saintleva.sourcechew.data.repository.DownloadBranchRepositoryImpl
 import com.github.saintleva.sourcechew.data.repository.OwnerDetailsRepositoryImpl
 import com.github.saintleva.sourcechew.data.repository.RepoDetailsRepositoryImpl
 import com.github.saintleva.sourcechew.data.storage.AppPreferences
+import com.github.saintleva.sourcechew.data.storage.content.BranchStorage
 import com.github.saintleva.sourcechew.data.storage.BytesCodec
 import com.github.saintleva.sourcechew.data.storage.CodecOkioSerializer
+import com.github.saintleva.sourcechew.data.storage.content.OkioBranchStorage
+import com.github.saintleva.sourcechew.data.storage.content.BranchExtractor
 import com.github.saintleva.sourcechew.data.storage.StringFormatCodec
 import com.github.saintleva.sourcechew.domain.models.FoundOwner
 import com.github.saintleva.sourcechew.domain.models.FoundRepo
 import com.github.saintleva.sourcechew.domain.models.OwnerSearchConditions
 import com.github.saintleva.sourcechew.domain.models.RepoSearchConditions
+import com.github.saintleva.sourcechew.domain.repository.BranchContentRepository
 import com.github.saintleva.sourcechew.domain.repository.OwnerDetailsRepository
 import com.github.saintleva.sourcechew.domain.repository.RepoDetailsRepository
 import com.github.saintleva.sourcechew.domain.repository.SearchRepository
@@ -107,19 +114,31 @@ val dataModule = module {
         OwnerDetailsRepositoryImpl(apiService = get())
     }
 
-    single<com.github.saintleva.sourcechew.data.storage.BranchStorage> {
-        com.github.saintleva.sourcechew.data.storage.OkioBranchStorage(
+    single<BranchExtractor> {
+        BranchExtractor(fileSystem = get())
+    }
+
+    single<BranchStorage> {
+        OkioBranchStorage(
             baseDir = get(qualifier = qualifier("BranchStorageDirectory")),
+            fileSystem = get(),
+            extractor = get()
+        )
+    }
+
+    single<BranchContentRepository> {
+        BranchContentRepositoryImpl(
+            branchStorage = get(),
             fileSystem = get()
         )
     }
 
     single<com.github.saintleva.sourcechew.data.network.DownloadBranchApiService> {
-        com.github.saintleva.sourcechew.data.network.KtorDownloadBranchApiService(httpClient = get())
+        KtorDownloadBranchApiService(httpClient = get())
     }
 
     single<DownloadBranchRepository> {
-        com.github.saintleva.sourcechew.data.repository.DownloadBranchRepositoryImpl(
+        DownloadBranchRepositoryImpl(
             apiService = get(),
             branchStorage = get(),
             fileSystem = get()
