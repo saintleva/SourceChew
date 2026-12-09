@@ -7,6 +7,8 @@ import androidx.datastore.core.okio.OkioStorage
 import com.github.saintleva.sourcechew.data.secure.SecureKeyValueStorage
 import com.github.saintleva.sourcechew.data.storage.AppPreferences
 import com.github.saintleva.sourcechew.data.storage.KSafeKeyValueStorage
+import com.github.saintleva.sourcechew.data.storage.content.BranchArchiveStorage
+import com.github.saintleva.sourcechew.data.storage.content.NativeBranchArchiveStorage
 import eu.anifantakis.lib.ksafe.KSafe
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
@@ -71,6 +73,13 @@ actual val platformModule = module {
 
     single<okio.Path>(org.koin.core.qualifier.qualifier("BranchStorageDirectory")) {
         get<Context>().filesDir.resolve("repos").toOkioPath()
+    }
+
+    single<BranchArchiveStorage> {
+        NativeBranchArchiveStorage(
+            branchStorage = get(),
+            fileSystem = get()
+        )
     }
 }
 

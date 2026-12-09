@@ -4,6 +4,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.okio.WebLocalStorage
 import com.github.saintleva.sourcechew.data.storage.AppPreferences
+import com.github.saintleva.sourcechew.data.storage.content.BranchArchiveStorage
+import com.github.saintleva.sourcechew.data.storage.content.OpfsZipStore
+import com.github.saintleva.sourcechew.data.storage.content.WebOpfsBranchArchiveStorage
+import com.github.saintleva.sourcechew.data.storage.content.createPlatformOpfsZipStore
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
@@ -32,5 +36,17 @@ val webCommonModule = module {
 
     single<okio.Path>(qualifier("BranchStorageDirectory")) {
         "/repos".toPath()
+    }
+
+    single<OpfsZipStore> {
+        createPlatformOpfsZipStore()
+    }
+
+    single<BranchArchiveStorage> {
+        WebOpfsBranchArchiveStorage(
+            opfsZipStore = get(),
+            branchStorage = get(),
+            fileSystem = get()
+        )
     }
 }

@@ -7,6 +7,8 @@ import com.github.saintleva.sourcechew.BuildKonfig
 import com.github.saintleva.sourcechew.data.secure.SecureKeyValueStorage
 import com.github.saintleva.sourcechew.data.storage.AppPreferences
 import com.github.saintleva.sourcechew.data.storage.MultiplatformSettingsKeyValueStorage
+import com.github.saintleva.sourcechew.data.storage.content.BranchArchiveStorage
+import com.github.saintleva.sourcechew.data.storage.content.NativeBranchArchiveStorage
 import com.russhwolf.settings.ExperimentalSettingsImplementation
 import com.russhwolf.settings.KeychainSettings
 import com.russhwolf.settings.Settings
@@ -68,5 +70,12 @@ actual val platformModule = module {
         )
         val stringPath = requireNotNull(directory?.path) + "/repos"
         stringPath.toPath()
+    }
+
+    single<BranchArchiveStorage> {
+        NativeBranchArchiveStorage(
+            branchStorage = get(),
+            fileSystem = get()
+        )
     }
 }

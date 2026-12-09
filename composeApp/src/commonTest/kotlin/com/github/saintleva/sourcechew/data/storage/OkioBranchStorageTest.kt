@@ -10,7 +10,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import okio.FileSystem
+import okio.Path
 import okio.buffer
+import okio.use
 
 class OkioBranchStorageTest : FunSpec({
 
@@ -53,18 +55,16 @@ class OkioBranchStorageTest : FunSpec({
         fileSystem.exists(testFile) shouldBe false
     }
 
-    test("extractZipArchive cleans up target directory when cancelled or error occurs") {
+    test("extractZipArchive preserves target directory when cancelled or error occurs") {
         val dummyZipPath = tempBaseDir / "dummy.zip"
         val targetDir = tempBaseDir / "target_dir"
 
-        // Create dummy target directory structure to verify cleanup
         fileSystem.createDirectories(targetDir)
         val sampleFile = targetDir / "sample.txt"
         fileSystem.sink(sampleFile).buffer().use { sink ->
             sink.writeUtf8("dirty data")
         }
 
-        // Trigger cancellation inside onExtractProgress callback
         var caughtException = false
         val job = launch {
             try {
@@ -75,14 +75,44 @@ class OkioBranchStorageTest : FunSpec({
                         cancel(CancellationException("Simulated cancellation"))
                     },
                 )
-            } catch (e: Throwable) {
+            } catch (_: Throwable) {
                 caughtException = true
             }
         }
         job.join()
 
         caughtException shouldBe true
-        // Verify target directory was cleaned up on error/cancellation
+        // Verify pre-existing target directory was preserved on error/cancellation
+        fileSystem.exists(sampleFile) shouldBe true
+    }
+
+    test("isBranchExtracted returns true only when target directory exists") {
+        storage.isBranchExtracted(branchRef) shouldBe false
+
+        val targetDir = storage.getTargetDirectoryPath(branchRef)
+        fileSystem.createDirectories(targetDir)
+
+        storage.isBranchExtracted(branchRef) shouldBe true
+    }
+
+    test("deleteBranch cleans up all local data associated with branchRef") {
+        val targetDir = storage.getTargetDirectoryPath(branchRef)
+        val tempZip = storage.getTempZipPath(branchRef)
+
+        fileSystem.createDirectories(targetDir)
+        val zipParent = tempZip.parent
+        if (zipParent != null) {
+            fileSystem.createDirectories(zipParent)
+        }
+        fileSystem.sink(tempZip).buffer().use { it.writeUtf8("zip data") }
+
+        fileSystem.exists(targetDir) shouldBe true
+        fileSystem.exists(tempZip) shouldBe true
+
+        storage.deleteBranch(branchRef)
+
         fileSystem.exists(targetDir) shouldBe false
+        fileSystem.exists(tempZip) shouldBe false
+        storage.isBranchExtracted(branchRef) shouldBe false
     }
 })

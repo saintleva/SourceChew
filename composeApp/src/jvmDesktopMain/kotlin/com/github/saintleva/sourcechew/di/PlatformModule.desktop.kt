@@ -8,6 +8,8 @@ import com.github.saintleva.sourcechew.BuildKonfig
 import com.github.saintleva.sourcechew.data.secure.DesktopSecureKeyValueStorage
 import com.github.saintleva.sourcechew.data.secure.SecureKeyValueStorage
 import com.github.saintleva.sourcechew.data.storage.AppPreferences
+import com.github.saintleva.sourcechew.data.storage.content.BranchArchiveStorage
+import com.github.saintleva.sourcechew.data.storage.content.NativeBranchArchiveStorage
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import org.koin.core.qualifier.Qualifier
@@ -58,5 +60,12 @@ actual val platformModule = module {
             reposDir.mkdirs()
         }
         reposDir.toOkioPath()
+    }
+
+    single<BranchArchiveStorage> {
+        NativeBranchArchiveStorage(
+            branchStorage = get(),
+            fileSystem = get()
+        )
     }
 }

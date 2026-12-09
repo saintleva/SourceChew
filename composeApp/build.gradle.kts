@@ -144,6 +144,7 @@ kotlin {
                 implementation(libs.paginator.offset)
                 implementation(libs.cmp.clipboard)
                 implementation(libs.okio)
+                implementation(libs.okio.fakefilesystem)
                 implementation(libs.kmp.zip.okio)
                 implementation(libs.datastore.core)
             }
