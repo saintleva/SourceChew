@@ -15,10 +15,6 @@ import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import okio.FileSystem
-import okio.Path
-import okio.buffer
-import okio.use
 
 private const val DOWNLOAD_BUFFER_SIZE = 8192
 
@@ -28,15 +24,10 @@ class KtorDownloadBranchApiService(
 
     override suspend fun downloadBranchZip(
         branchRef: BranchRef,
-        tempZipPath: Path,
-        fileSystem: FileSystem,
+        onChunk: suspend (buffer: ByteArray, bytesRead: Int) -> Unit,
         onProgress: (bytesDownloaded: Long, totalBytes: Long?) -> Unit
     ): Result<Unit, DetailsError> {
         val logTag = "KtorDownloadBranchApiService"
-        val tempParent = tempZipPath.parent
-        if (tempParent != null && !fileSystem.exists(tempParent)) {
-            fileSystem.createDirectories(tempParent)
-        }
 
         return executeSafeApiCall(logTag) {
             val statement = httpClient.prepareGet(
@@ -51,7 +42,7 @@ class KtorDownloadBranchApiService(
 
             statement.execute { response ->
                 if (response.status.isSuccess()) {
-                    streamChannelToFile(response, tempZipPath, fileSystem, onProgress)
+                    streamChannelToChunks(response, onChunk, onProgress)
                     Result.Success(Unit)
                 } else {
                     Result.Failure(mapDetailsError(response))
@@ -60,10 +51,9 @@ class KtorDownloadBranchApiService(
         }
     }
 
-    private suspend fun streamChannelToFile(
+    private suspend fun streamChannelToChunks(
         response: HttpResponse,
-        tempZipPath: Path,
-        fileSystem: FileSystem,
+        onChunk: suspend (buffer: ByteArray, bytesRead: Int) -> Unit,
         onProgress: (bytesDownloaded: Long, totalBytes: Long?) -> Unit
     ) {
         val channel: ByteReadChannel = response.body()
@@ -72,17 +62,14 @@ class KtorDownloadBranchApiService(
         val contentLength = response.contentLength()
         val totalBytes = if ((contentLength != null) && (contentLength > 0L)) contentLength else null
 
-        fileSystem.sink(tempZipPath).buffer().use { sink ->
-            while (true) {
-                // Ensure the enclosing coroutine context is active before reading next chunk
-                currentCoroutineContext().ensureActive()
-                val read = channel.readAvailable(buffer, 0, buffer.size)
-                if (read == -1) break
-                if (read == 0) continue
-                sink.write(buffer, 0, read)
-                totalBytesRead += read.toLong()
-                onProgress(totalBytesRead, totalBytes)
-            }
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            val read = channel.readAvailable(buffer, 0, buffer.size)
+            if (read == -1) break
+            if (read == 0) continue
+            onChunk(buffer, read)
+            totalBytesRead += read.toLong()
+            onProgress(totalBytesRead, totalBytes)
         }
     }
 }

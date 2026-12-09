@@ -53,7 +53,7 @@ ksafe = "3.3.2"
 kmp-toolkit = "3.5.43"
 monitor = "1.8.0"
 coil = "3.6.3"
-kmp-zip = "2.1.0"
+kmp-zip = "3.0.0"
 
 [libraries]
 
