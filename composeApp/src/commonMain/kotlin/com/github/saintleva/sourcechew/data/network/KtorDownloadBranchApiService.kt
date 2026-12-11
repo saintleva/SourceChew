@@ -1,5 +1,6 @@
 package com.github.saintleva.sourcechew.data.network
 
+import com.github.saintleva.sourcechew.data.storage.content.ChunkConsumer
 import com.github.saintleva.sourcechew.domain.models.BranchRef
 import com.github.saintleva.sourcechew.domain.result.DetailsError
 import com.github.saintleva.sourcechew.domain.result.Result
@@ -24,7 +25,7 @@ class KtorDownloadBranchApiService(
 
     override suspend fun downloadBranchZip(
         branchRef: BranchRef,
-        onChunk: suspend (buffer: ByteArray, bytesRead: Int) -> Unit,
+        onChunk: ChunkConsumer,
         onProgress: (bytesDownloaded: Long, totalBytes: Long?) -> Unit
     ): Result<Unit, DetailsError> {
         val logTag = "KtorDownloadBranchApiService"
@@ -53,7 +54,7 @@ class KtorDownloadBranchApiService(
 
     private suspend fun streamChannelToChunks(
         response: HttpResponse,
-        onChunk: suspend (buffer: ByteArray, bytesRead: Int) -> Unit,
+        onChunk: ChunkConsumer,
         onProgress: (bytesDownloaded: Long, totalBytes: Long?) -> Unit
     ) {
         val channel: ByteReadChannel = response.body()
@@ -67,7 +68,7 @@ class KtorDownloadBranchApiService(
             val read = channel.readAvailable(buffer, 0, buffer.size)
             if (read == -1) break
             if (read == 0) continue
-            onChunk(buffer, read)
+            onChunk.accept(buffer, read)
             totalBytesRead += read.toLong()
             onProgress(totalBytesRead, totalBytes)
         }

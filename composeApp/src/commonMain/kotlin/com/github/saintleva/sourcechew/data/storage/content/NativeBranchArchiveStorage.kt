@@ -19,9 +19,7 @@ class NativeBranchArchiveStorage(
 
     override suspend fun downloadAndExtract(
         branchRef: BranchRef,
-        download: suspend (
-            onChunk: suspend (buffer: ByteArray, bytesRead: Int) -> Unit
-        ) -> Result<Unit, DetailsError>,
+        downloader: BranchDownloader,
         onExtractProgress: (filesExtracted: Int, totalFiles: Int?) -> Unit
     ): Result<String, DetailsError> {
         val tempZipPath = branchStorage.getTempZipPath(branchRef)
@@ -39,7 +37,7 @@ class NativeBranchArchiveStorage(
                 }
 
                 fileSystem.sink(tempZipPath).buffer().use { sink ->
-                    download { buffer, bytesRead ->
+                    downloader.download { buffer, bytesRead ->
                         sink.write(buffer, 0, bytesRead)
                     }
                 }

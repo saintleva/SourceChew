@@ -2,10 +2,11 @@ package com.github.saintleva.sourcechew.data.repository
 
 import com.github.saintleva.sourcechew.data.network.DownloadBranchApiService
 import com.github.saintleva.sourcechew.data.storage.content.BranchArchiveStorage
+import com.github.saintleva.sourcechew.data.storage.content.BranchDownloader
+import com.github.saintleva.sourcechew.data.storage.content.ChunkConsumer
 import com.github.saintleva.sourcechew.domain.models.BranchRef
 import com.github.saintleva.sourcechew.domain.models.DownloadBranchStatus
 import com.github.saintleva.sourcechew.domain.models.RepoRef
-import com.github.saintleva.sourcechew.domain.result.CommonApiError
 import com.github.saintleva.sourcechew.domain.result.DetailsError
 import com.github.saintleva.sourcechew.domain.result.Result
 import io.kotest.core.spec.style.FunSpec
@@ -21,11 +22,12 @@ class DownloadBranchRepositoryImplTest : FunSpec({
         val fakeApiService = object : DownloadBranchApiService {
             override suspend fun downloadBranchZip(
                 branchRef: BranchRef,
-                onChunk: suspend (buffer: ByteArray, bytesRead: Int) -> Unit,
+                onChunk: ChunkConsumer,
                 onProgress: (bytesDownloaded: Long, totalBytes: Long?) -> Unit
             ): Result<Unit, DetailsError> {
                 onProgress(512L, 1024L)
-                onChunk("chunk-1".encodeToByteArray(), 7)
+                val chunk = "chunk-1".encodeToByteArray()
+                onChunk.accept(chunk, chunk.size)
                 onProgress(1024L, 1024L)
                 return Result.Success(Unit)
             }
@@ -34,10 +36,10 @@ class DownloadBranchRepositoryImplTest : FunSpec({
         val fakeArchiveStorage = object : BranchArchiveStorage {
             override suspend fun downloadAndExtract(
                 branchRef: BranchRef,
-                download: suspend (onChunk: suspend (ByteArray, Int) -> Unit) -> Result<Unit, DetailsError>,
+                downloader: BranchDownloader,
                 onExtractProgress: (filesExtracted: Int, totalFiles: Int?) -> Unit
             ): Result<String, DetailsError> {
-                val dlResult = download { _, _ -> }
+                val dlResult = downloader.download { _, _ -> }
                 if (dlResult is Result.Failure) return dlResult
                 onExtractProgress(1, 2)
                 onExtractProgress(2, 2)
@@ -67,7 +69,7 @@ class DownloadBranchRepositoryImplTest : FunSpec({
         val fakeApiService = object : DownloadBranchApiService {
             override suspend fun downloadBranchZip(
                 branchRef: BranchRef,
-                onChunk: suspend (buffer: ByteArray, bytesRead: Int) -> Unit,
+                onChunk: ChunkConsumer,
                 onProgress: (bytesDownloaded: Long, totalBytes: Long?) -> Unit
             ): Result<Unit, DetailsError> {
                 return Result.Failure(DetailsError.ResourceNotFound)
@@ -77,10 +79,10 @@ class DownloadBranchRepositoryImplTest : FunSpec({
         val fakeArchiveStorage = object : BranchArchiveStorage {
             override suspend fun downloadAndExtract(
                 branchRef: BranchRef,
-                download: suspend (onChunk: suspend (ByteArray, Int) -> Unit) -> Result<Unit, DetailsError>,
+                downloader: BranchDownloader,
                 onExtractProgress: (filesExtracted: Int, totalFiles: Int?) -> Unit
             ): Result<String, DetailsError> {
-                val dlResult = download { _, _ -> }
+                val dlResult = downloader.download { _, _ -> }
                 if (dlResult is Result.Failure) return dlResult
                 return Result.Success("/extracted/path/main")
             }

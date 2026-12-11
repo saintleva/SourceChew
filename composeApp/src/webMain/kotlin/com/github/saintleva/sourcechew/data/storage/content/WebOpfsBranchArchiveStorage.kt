@@ -23,9 +23,7 @@ class WebOpfsBranchArchiveStorage(
 
     override suspend fun downloadAndExtract(
         branchRef: BranchRef,
-        download: suspend (
-            onChunk: suspend (buffer: ByteArray, bytesRead: Int) -> Unit
-        ) -> Result<Unit, DetailsError>,
+        downloader: BranchDownloader,
         onExtractProgress: (filesExtracted: Int, totalFiles: Int?) -> Unit
     ): Result<String, DetailsError> {
         val tempZipPath = branchStorage.getTempZipPath(branchRef)
@@ -37,9 +35,7 @@ class WebOpfsBranchArchiveStorage(
             val downloadResult = withContext(dispatcher) {
                 try {
                     opfsZipStore.saveZip(branchRef) { writeChunk ->
-                        val result = download { buffer, bytesRead ->
-                            writeChunk(buffer, bytesRead)
-                        }
+                        val result = downloader.download(writeChunk)
                         if (result is Result.Failure) {
                             downloadError = result.error
                             throw DownloadException(result.error)

@@ -1,5 +1,9 @@
 package com.github.saintleva.sourcechew.data.storage.content
 
 actual fun createPlatformOpfsZipStore(): OpfsZipStore {
-    return InMemoryOpfsZipStore()
+    return if (isJsOpfsSupported()) {
+        RealJsOpfsZipStore()
+    } else {
+        InMemoryOpfsZipStore()
+    }
 }

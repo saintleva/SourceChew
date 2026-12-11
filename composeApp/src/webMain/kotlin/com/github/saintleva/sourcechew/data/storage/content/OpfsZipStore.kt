@@ -4,12 +4,12 @@ import com.github.saintleva.sourcechew.domain.models.BranchRef
 
 interface OpfsZipStore {
     /**
-     * Streams incoming chunks into OPFS at `sourcechew-archives/<owner>/<repo>/<branch>.zip`.
+     * Streams incoming chunks from [producer] into OPFS at `sourcechew-archives/<owner>/<repo>/<branch>.zip`.
      * Atomically commits on success, or aborts/deletes on failure or cancellation.
      */
     suspend fun saveZip(
         branchRef: BranchRef,
-        writeChunks: suspend (writeChunk: suspend (buffer: ByteArray, bytesRead: Int) -> Unit) -> Unit
+        producer: ChunkProducer
     )
 
     /**
@@ -18,7 +18,7 @@ interface OpfsZipStore {
      */
     suspend fun readZip(
         branchRef: BranchRef,
-        onChunk: suspend (buffer: ByteArray, bytesRead: Int) -> Unit
+        onChunk: ChunkConsumer
     ): Boolean
 
     /**
@@ -34,12 +34,12 @@ class InMemoryOpfsZipStore : OpfsZipStore {
 
     override suspend fun saveZip(
         branchRef: BranchRef,
-        writeChunks: suspend (writeChunk: suspend (buffer: ByteArray, bytesRead: Int) -> Unit) -> Unit
+        producer: ChunkProducer
     ) {
         val key = keyFor(branchRef)
         val tempBuffer = mutableListOf<Byte>()
         try {
-            writeChunks { buffer, bytesRead ->
+            producer.produce { buffer, bytesRead ->
                 for (i in 0 until bytesRead) {
                     tempBuffer.add(buffer[i])
                 }
@@ -53,7 +53,7 @@ class InMemoryOpfsZipStore : OpfsZipStore {
 
     override suspend fun readZip(
         branchRef: BranchRef,
-        onChunk: suspend (buffer: ByteArray, bytesRead: Int) -> Unit
+        onChunk: ChunkConsumer
     ): Boolean {
         val bytes = zipStorage[keyFor(branchRef)] ?: return false
         val chunkSize = 8192
@@ -61,7 +61,7 @@ class InMemoryOpfsZipStore : OpfsZipStore {
         while (offset < bytes.size) {
             val count = minOf(chunkSize, bytes.size - offset)
             val chunk = bytes.copyOfRange(offset, offset + count)
-            onChunk(chunk, count)
+            onChunk.accept(chunk, count)
             offset += count
         }
         return true

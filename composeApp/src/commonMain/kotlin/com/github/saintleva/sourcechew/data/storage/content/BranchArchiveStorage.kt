@@ -6,16 +6,14 @@ import com.github.saintleva.sourcechew.domain.result.Result
 
 interface BranchArchiveStorage {
     /**
-     * Atomically downloads the branch archive via [download] and extracts it into the target filesystem.
+     * Atomically downloads the branch archive via [downloader] and extracts it into the target filesystem.
      * Guarantees no partial archives or partially extracted directories remain on failure or cancellation.
      *
      * @return Target extracted directory path on success, or [DetailsError] on failure.
      */
     suspend fun downloadAndExtract(
         branchRef: BranchRef,
-        download: suspend (
-            onChunk: suspend (buffer: ByteArray, bytesRead: Int) -> Unit
-        ) -> Result<Unit, DetailsError>,
+        downloader: BranchDownloader,
         onExtractProgress: (filesExtracted: Int, totalFiles: Int?) -> Unit
     ): Result<String, DetailsError>
 

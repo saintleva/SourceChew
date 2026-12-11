@@ -22,7 +22,7 @@ class DownloadBranchRepositoryImpl(
         return keyedMutex.withLock(branchRef) {
             archiveStorage.downloadAndExtract(
                 branchRef = branchRef,
-                download = { onChunk ->
+                downloader = { onChunk ->
                     apiService.downloadBranchZip(
                         branchRef = branchRef,
                         onChunk = onChunk,
