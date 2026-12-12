@@ -5,6 +5,7 @@ import com.github.saintleva.sourcechew.data.storage.content.BranchArchiveStorage
 import com.github.saintleva.sourcechew.data.storage.content.BranchDownloader
 import com.github.saintleva.sourcechew.data.storage.content.ChunkConsumer
 import com.github.saintleva.sourcechew.domain.models.BranchRef
+import com.github.saintleva.sourcechew.domain.models.DownloadBranchProgress
 import com.github.saintleva.sourcechew.domain.models.DownloadBranchStatus
 import com.github.saintleva.sourcechew.domain.models.RepoRef
 import com.github.saintleva.sourcechew.domain.result.DetailsError
@@ -54,7 +55,7 @@ class DownloadBranchRepositoryImplTest : FunSpec({
             archiveStorage = fakeArchiveStorage
         )
 
-        val statuses = mutableListOf<DownloadBranchStatus>()
+        val statuses = mutableListOf<DownloadBranchProgress>()
         val result = repository.downloadBranch(branchRef) { status ->
             statuses.add(status)
         }

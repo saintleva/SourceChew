@@ -1,11 +1,11 @@
 package com.github.saintleva.sourcechew.data.storage
 
-import com.github.saintleva.sourcechew.data.storage.content.OkioBranchStorage
+import com.github.saintleva.sourcechew.data.storage.content.OkioBranchFileStorage
 import com.github.saintleva.sourcechew.domain.models.BranchRef
 import com.github.saintleva.sourcechew.domain.models.RepoRef
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldEndWith
+import io.kotest.matchers.string.shouldMatch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -14,14 +14,14 @@ import okio.Path
 import okio.buffer
 import okio.use
 
-class OkioBranchStorageTest : FunSpec({
+class OkioBranchFileStorageTest : FunSpec({
 
     val dummyRepoRef = RepoRef("octocat", "Hello-World")
     val branchRef = BranchRef(dummyRepoRef, "feature/test#1")
     val fileSystem = FileSystem.SYSTEM
     val tempBaseDir = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "sourcechew_test_${kotlin.random.Random.nextInt(100000)}"
 
-    val storage = OkioBranchStorage(
+    val storage = OkioBranchFileStorage(
         baseDir = tempBaseDir,
         fileSystem = fileSystem,
     )
@@ -34,12 +34,12 @@ class OkioBranchStorageTest : FunSpec({
 
     test("getTempZipPath sanitizes branch name correctly") {
         val zipPath = storage.getTempZipPath(branchRef)
-        zipPath.toString() shouldEndWith "feature_test_1.zip.tmp"
+        zipPath.toString().shouldMatch(".*feature_test_1-[a-f0-9]{8}\\.zip\\.tmp$".toRegex())
     }
 
     test("getTargetDirectoryPath sanitizes branch name correctly") {
         val targetDir = storage.getTargetDirectoryPath(branchRef)
-        targetDir.toString() shouldEndWith "feature_test_1"
+        targetDir.toString().shouldMatch(".*feature_test_1-[a-f0-9]{8}$".toRegex())
     }
 
     test("deleteIfExists deletes file and directory") {

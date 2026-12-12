@@ -1,6 +1,7 @@
 package com.github.saintleva.sourcechew.domain.usecase
 
 import com.github.saintleva.sourcechew.domain.models.BranchRef
+import com.github.saintleva.sourcechew.domain.models.DownloadBranchProgress
 import com.github.saintleva.sourcechew.domain.models.DownloadBranchStatus
 import com.github.saintleva.sourcechew.domain.models.RepoRef
 import com.github.saintleva.sourcechew.domain.repository.DownloadBranchRepository
@@ -22,7 +23,7 @@ class DownloadBranchUseCaseTest : FunSpec({
         val fakeRepo = object : DownloadBranchRepository {
             override suspend fun downloadBranch(
                 branchRef: BranchRef,
-                onProgress: (DownloadBranchStatus) -> Unit
+                onProgress: (DownloadBranchProgress) -> Unit
             ): Result<String, DetailsError> {
                 onProgress(DownloadBranchStatus.Downloading(500L, 1000L))
                 onProgress(DownloadBranchStatus.Downloading(1000L, 1000L))
@@ -47,7 +48,7 @@ class DownloadBranchUseCaseTest : FunSpec({
         val fakeRepo = object : DownloadBranchRepository {
             override suspend fun downloadBranch(
                 branchRef: BranchRef,
-                onProgress: (DownloadBranchStatus) -> Unit
+                onProgress: (DownloadBranchProgress) -> Unit
             ): Result<String, DetailsError> {
                 return Result.Failure(DetailsError.ResourceNotFound)
             }

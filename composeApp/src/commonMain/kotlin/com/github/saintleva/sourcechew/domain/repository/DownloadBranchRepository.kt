@@ -1,7 +1,7 @@
 package com.github.saintleva.sourcechew.domain.repository
 
 import com.github.saintleva.sourcechew.domain.models.BranchRef
-import com.github.saintleva.sourcechew.domain.models.DownloadBranchStatus
+import com.github.saintleva.sourcechew.domain.models.DownloadBranchProgress
 import com.github.saintleva.sourcechew.domain.result.DetailsError
 import com.github.saintleva.sourcechew.domain.result.Result
 
@@ -13,6 +13,6 @@ interface DownloadBranchRepository {
      */
     suspend fun downloadBranch(
         branchRef: BranchRef,
-        onProgress: (DownloadBranchStatus) -> Unit = {}
+        onProgress: (DownloadBranchProgress) -> Unit = {}
     ): Result<String, DetailsError>
 }

@@ -45,7 +45,7 @@ val webCommonModule = module {
     single<BranchArchiveStorage> {
         WebOpfsBranchArchiveStorage(
             opfsZipStore = get(),
-            branchStorage = get(),
+            branchFileStorage = get(),
             fileSystem = get()
         )
     }

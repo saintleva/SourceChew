@@ -11,7 +11,8 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 external fun isWasmJsOpfsSupported(): Boolean
 
 @OptIn(ExperimentalWasmJsInterop::class)
-@JsFun("""
+@JsFun(
+    """
 (owner, repo, branch, onSuccess, onError) => {
     (async () => {
         try {
@@ -27,7 +28,8 @@ external fun isWasmJsOpfsSupported(): Boolean
         }
     })();
 }
-""")
+"""
+)
 private external fun jsCreateWritableStream(
     owner: String,
     repo: String,
@@ -37,19 +39,22 @@ private external fun jsCreateWritableStream(
 )
 
 @OptIn(ExperimentalWasmJsInterop::class)
-@JsFun("""
-(length, getByte) => {
+@JsFun(
+    """
+(str, length) => {
     const uint8 = new Uint8Array(length);
     for (let i = 0; i < length; i++) {
-        uint8[i] = getByte(i);
+        uint8[i] = str.charCodeAt(i);
     }
     return uint8;
 }
-""")
-private external fun jsCreateUint8Array(length: Int, getByte: (Int) -> Int): JsAny
+"""
+)
+private external fun jsCreateUint8ArrayFromString(str: String, length: Int): JsAny
 
 @OptIn(ExperimentalWasmJsInterop::class)
-@JsFun("""
+@JsFun(
+    """
 (writable, uint8Array, onSuccess, onError) => {
     (async () => {
         try {
@@ -60,7 +65,8 @@ private external fun jsCreateUint8Array(length: Int, getByte: (Int) -> Int): JsA
         }
     })();
 }
-""")
+"""
+)
 private external fun jsWriteWritableChunk(
     writable: JsAny,
     uint8Array: JsAny,
@@ -69,7 +75,8 @@ private external fun jsWriteWritableChunk(
 )
 
 @OptIn(ExperimentalWasmJsInterop::class)
-@JsFun("""
+@JsFun(
+    """
 (writable, onSuccess, onError) => {
     (async () => {
         try {
@@ -80,7 +87,8 @@ private external fun jsWriteWritableChunk(
         }
     })();
 }
-""")
+"""
+)
 private external fun jsCloseWritable(
     writable: JsAny,
     onSuccess: (JsAny?) -> Unit,
@@ -88,19 +96,29 @@ private external fun jsCloseWritable(
 )
 
 @OptIn(ExperimentalWasmJsInterop::class)
-@JsFun("""
-(writable) => {
+@JsFun(
+    """
+(writable, onSuccess, onError) => {
     (async () => {
         try {
             await writable.abort();
-        } catch (_) {}
+            onSuccess();
+        } catch (e) {
+            onError(e ? (e.message || String(e)) : 'Error aborting OPFS stream');
+        }
     })();
 }
-""")
-private external fun jsAbortWritable(writable: JsAny)
+"""
+)
+private external fun jsAbortWritable(
+    writable: JsAny,
+    onSuccess: () -> Unit,
+    onError: (JsString) -> Unit
+)
 
 @OptIn(ExperimentalWasmJsInterop::class)
-@JsFun("""
+@JsFun(
+    """
 (owner, repo, branch, onSuccess, onError) => {
     (async () => {
         try {
@@ -116,7 +134,8 @@ private external fun jsAbortWritable(writable: JsAny)
         }
     })();
 }
-""")
+"""
+)
 private external fun jsGetFile(
     owner: String,
     repo: String,
@@ -130,7 +149,8 @@ private external fun jsGetFile(
 private external fun jsGetFileSize(file: JsAny): Double
 
 @OptIn(ExperimentalWasmJsInterop::class)
-@JsFun("""
+@JsFun(
+    """
 (file, offset, length, onSuccess, onError) => {
     (async () => {
         try {
@@ -143,7 +163,8 @@ private external fun jsGetFileSize(file: JsAny): Double
         }
     })();
 }
-""")
+"""
+)
 private external fun jsReadChunkSlice(
     file: JsAny,
     offset: Double,
@@ -153,16 +174,25 @@ private external fun jsReadChunkSlice(
 )
 
 @OptIn(ExperimentalWasmJsInterop::class)
-@JsFun("(uint8Array, length, setByte) => { for (let i = 0; i < length; i++) { setByte(i, uint8Array[i]); } }")
-private external fun jsCopyUint8ArrayToKotlin(
-    uint8Array: JsAny,
-    length: Int,
-    setByte: (Int, Int) -> Unit
+@JsFun(
+    """
+(uint8Array, length) => {
+    let result = '';
+    const chunkSize = 8192;
+    for (let i = 0; i < length; i += chunkSize) {
+        const sub = uint8Array.subarray(i, Math.min(i + chunkSize, length));
+        result += String.fromCharCode.apply(null, sub);
+    }
+    return result;
+}
+"""
 )
+private external fun jsUint8ArrayToString(uint8Array: JsAny, length: Int): String
 
 @OptIn(ExperimentalWasmJsInterop::class)
-@JsFun("""
-(owner, repo, branch) => {
+@JsFun(
+    """
+(owner, repo, branch, onSuccess, onError) => {
     (async () => {
         try {
             const root = await navigator.storage.getDirectory();
@@ -170,24 +200,50 @@ private external fun jsCopyUint8ArrayToKotlin(
             const ownerDir = await archives.getDirectoryHandle(owner, { create: false });
             const repoDir = await ownerDir.getDirectoryHandle(repo, { create: false });
             await repoDir.removeEntry(branch + '.zip');
-        } catch (_) {}
+            onSuccess();
+        } catch (e) {
+            onError(e ? (e.message || String(e)) : 'Error deleting file');
+        }
     })();
 }
-""")
-private external fun jsDeleteFile(owner: String, repo: String, branch: String)
+"""
+)
+private external fun jsDeleteFile(
+    owner: String,
+    repo: String,
+    branch: String,
+    onSuccess: () -> Unit,
+    onError: (JsString) -> Unit
+)
 
 @OptIn(ExperimentalWasmJsInterop::class)
 class RealWasmJsOpfsZipStore : OpfsZipStore {
+
+    private suspend fun abortWritableSafely(writable: JsAny) {
+        try {
+            suspendCancellableCoroutine<Unit> { continuation ->
+                jsAbortWritable(
+                    writable = writable,
+                    onSuccess = { continuation.resume(Unit) },
+                    onError = { continuation.resume(Unit) }
+                )
+            }
+        } catch (_: Throwable) {}
+    }
 
     override suspend fun saveZip(
         branchRef: BranchRef,
         producer: ChunkProducer
     ) {
+        val owner = sanitizeStorageName(branchRef.repoRef.owner)
+        val repo = sanitizeStorageName(branchRef.repoRef.name)
+        val branch = sanitizeStorageName(branchRef.branch)
+
         val writable = suspendCancellableCoroutine<JsAny> { continuation ->
             jsCreateWritableStream(
-                owner = branchRef.repoRef.owner,
-                repo = branchRef.repoRef.name,
-                branch = branchRef.branch,
+                owner = owner,
+                repo = repo,
+                branch = branch,
                 onSuccess = { res -> continuation.resume(res) },
                 onError = { err -> continuation.resumeWithException(IllegalStateException(err.toString())) }
             )
@@ -196,7 +252,8 @@ class RealWasmJsOpfsZipStore : OpfsZipStore {
         try {
             producer.produce { buffer, bytesRead ->
                 if (bytesRead > 0) {
-                    val uint8Array = jsCreateUint8Array(bytesRead) { index -> buffer[index].toInt() and 0xFF }
+                    val str = CharArray(bytesRead) { buffer[it].toInt().and(0xFF).toChar() }.concatToString()
+                    val uint8Array = jsCreateUint8ArrayFromString(str, bytesRead)
                     suspendCancellableCoroutine<Unit> { continuation ->
                         jsWriteWritableChunk(
                             writable = writable,
@@ -216,7 +273,7 @@ class RealWasmJsOpfsZipStore : OpfsZipStore {
                 )
             }
         } catch (t: Throwable) {
-            jsAbortWritable(writable)
+            abortWritableSafely(writable)
             try {
                 deleteZip(branchRef)
             } catch (_: Throwable) {}
@@ -228,12 +285,16 @@ class RealWasmJsOpfsZipStore : OpfsZipStore {
         branchRef: BranchRef,
         onChunk: ChunkConsumer
     ): Boolean {
+        val owner = sanitizeStorageName(branchRef.repoRef.owner)
+        val repo = sanitizeStorageName(branchRef.repoRef.name)
+        val branch = sanitizeStorageName(branchRef.branch)
+
         val file = try {
             suspendCancellableCoroutine<JsAny> { continuation ->
                 jsGetFile(
-                    owner = branchRef.repoRef.owner,
-                    repo = branchRef.repoRef.name,
-                    branch = branchRef.branch,
+                    owner = owner,
+                    repo = repo,
+                    branch = branch,
                     onSuccess = { res -> continuation.resume(res) },
                     onError = { err -> continuation.resumeWithException(IllegalStateException(err.toString())) }
                 )
@@ -260,9 +321,10 @@ class RealWasmJsOpfsZipStore : OpfsZipStore {
                 )
             }
 
+            val str = jsUint8ArrayToString(uint8Array, count)
             val byteArray = ByteArray(count)
-            jsCopyUint8ArrayToKotlin(uint8Array, count) { index, byteVal ->
-                byteArray[index] = byteVal.toByte()
+            for (i in 0 until count) {
+                byteArray[i] = str[i].code.toByte()
             }
 
             onChunk.accept(byteArray, count)
@@ -272,6 +334,16 @@ class RealWasmJsOpfsZipStore : OpfsZipStore {
     }
 
     override suspend fun deleteZip(branchRef: BranchRef) {
-        jsDeleteFile(branchRef.repoRef.owner, branchRef.repoRef.name, branchRef.branch)
+        try {
+            suspendCancellableCoroutine<Unit> { continuation ->
+                jsDeleteFile(
+                    owner = sanitizeStorageName(branchRef.repoRef.owner),
+                    repo = sanitizeStorageName(branchRef.repoRef.name),
+                    branch = sanitizeStorageName(branchRef.branch),
+                    onSuccess = { continuation.resume(Unit) },
+                    onError = { continuation.resume(Unit) }
+                )
+            }
+        } catch (_: Throwable) {}
     }
 }

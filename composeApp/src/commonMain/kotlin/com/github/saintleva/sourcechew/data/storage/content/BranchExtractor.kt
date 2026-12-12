@@ -1,6 +1,7 @@
 package com.github.saintleva.sourcechew.data.storage.content
 
 import com.github.saintleva.sourcechew.domain.coroutines.ioDispatcher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -54,92 +55,83 @@ class BranchExtractor(
         val normalizedStaging = stagingDirPath.normalized()
 
         try {
-            val handle = fileSystem.openReadOnly(zipPath)
-            val zipFile = try {
-                ZipFile(handle.asSeekableSource())
-            } catch (t: Throwable) {
+            fileSystem.openReadOnly(zipPath).use { handle ->
+                val zipFile = ZipFile(handle.asSeekableSource())
                 try {
-                    handle.close()
-                } catch (_: Throwable) {
-                    // Ignore close failure to preserve original exception
-                }
-                throw t
-            }
+                    val entries = zipFile.entries
+                    val totalFiles = entries.size
+                    var extractedCount = 0
 
-            try {
-                val entries = zipFile.entries
-                val totalFiles = entries.size
-                var extractedCount = 0
+                    onExtractProgress?.invoke(0, totalFiles)
 
-                onExtractProgress?.invoke(0, totalFiles)
-
-                // Detect GitHub zipball top-level directory prefix (e.g., owner-repo-sha/)
-                val firstDir = entries.firstOrNull()?.name?.takeIf { it.endsWith("/") }
-                val topPrefix = if (
-                    firstDir != null &&
-                    entries.all { it.name == firstDir || it.name.startsWith(firstDir) }
-                ) {
-                    firstDir
-                } else {
-                    null
-                }
-
-                for (entry in entries) {
-                    currentCoroutineContext().ensureActive()
-
-                    // Validate raw entry name before stripping prefix to prevent masked traversal
-                    safeEntrySegments(entry.name)
-
-                    extractedCount++
-                    if (topPrefix != null && entry.name == topPrefix) {
-                        onExtractProgress?.invoke(extractedCount, totalFiles)
-                        continue
-                    }
-
-                    val relativeName = if (topPrefix != null && entry.name.startsWith(topPrefix)) {
-                        entry.name.removePrefix(topPrefix)
+                    // Detect GitHub zipball top-level directory prefix (e.g., owner-repo-sha/)
+                    val firstDir = entries.firstOrNull()?.name?.takeIf { it.endsWith("/") }
+                    val topPrefix = if (
+                        firstDir != null &&
+                        entries.all { it.name == firstDir || it.name.startsWith(firstDir) }
+                    ) {
+                        firstDir
                     } else {
-                        entry.name
+                        null
                     }
 
-                    // Secure path segments (prevents Zip Slip)
-                    val safeSegments = safeEntrySegments(relativeName)
-                    if (safeSegments.isEmpty()) {
-                        onExtractProgress?.invoke(extractedCount, totalFiles)
-                        continue
-                    }
+                    for (entry in entries) {
+                        currentCoroutineContext().ensureActive()
 
-                    val destinationPath = safeSegments.fold(normalizedStaging) { acc, seg -> acc / seg }.normalized()
-                    require(isDescendantPath(destinationPath, normalizedStaging)) {
-                        "Zip entry escapes target directory: ${entry.name}"
-                    }
+                        // Validate raw entry name before stripping prefix to prevent masked traversal
+                        safeEntrySegments(entry.name)
 
-                    val isDirectory = entry.isDirectory || entry.name.endsWith("/")
-                    if (isDirectory) {
-                        fileSystem.createDirectories(destinationPath)
-                    } else {
-                        val destParent = destinationPath.parent
-                        if (destParent != null && !fileSystem.exists(destParent)) {
-                            fileSystem.createDirectories(destParent)
+                        extractedCount++
+                        if (topPrefix != null && entry.name == topPrefix) {
+                            onExtractProgress?.invoke(extractedCount, totalFiles)
+                            continue
                         }
 
-                        zipFile.getInputStream(entry).asSource().buffer().use { source ->
-                            fileSystem.sink(destinationPath).buffer().use { sink ->
-                                val buffer = Buffer()
-                                while (true) {
-                                    currentCoroutineContext().ensureActive()
-                                    val bytesRead = source.read(buffer, COPY_BUFFER_SIZE)
-                                    if (bytesRead == -1L) break
-                                    sink.write(buffer, bytesRead)
+                        val relativeName = if (topPrefix != null && entry.name.startsWith(topPrefix)) {
+                            entry.name.removePrefix(topPrefix)
+                        } else {
+                            entry.name
+                        }
+
+                        // Secure path segments (prevents Zip Slip)
+                        val safeSegments = safeEntrySegments(relativeName)
+                        if (safeSegments.isEmpty()) {
+                            onExtractProgress?.invoke(extractedCount, totalFiles)
+                            continue
+                        }
+
+                        val destinationPath = safeSegments.fold(normalizedStaging) { acc, seg -> acc / seg }.normalized()
+                        require(isDescendantPath(destinationPath, normalizedStaging)) {
+                            "Zip entry escapes target directory: ${entry.name}"
+                        }
+
+                        val isDirectory = entry.isDirectory || entry.name.endsWith("/")
+                        if (isDirectory) {
+                            fileSystem.createDirectories(destinationPath)
+                        } else {
+                            val destParent = destinationPath.parent
+                            if (destParent != null && !fileSystem.exists(destParent)) {
+                                fileSystem.createDirectories(destParent)
+                            }
+
+                            zipFile.getInputStream(entry).asSource().buffer().use { source ->
+                                fileSystem.sink(destinationPath).buffer().use { sink ->
+                                    val buffer = Buffer()
+                                    while (true) {
+                                        currentCoroutineContext().ensureActive()
+                                        val bytesRead = source.read(buffer, COPY_BUFFER_SIZE)
+                                        if (bytesRead == -1L) break
+                                        sink.write(buffer, bytesRead)
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    onExtractProgress?.invoke(extractedCount, totalFiles)
+                        onExtractProgress?.invoke(extractedCount, totalFiles)
+                    }
+                } finally {
+                    zipFile.close()
                 }
-            } finally {
-                zipFile.close()
             }
 
             // ZipFile and all streams are closed; perform atomic directory swap
@@ -151,6 +143,8 @@ class BranchExtractor(
                 fileSystem.atomicMove(targetDirPath, backupDirPath)
                 try {
                     fileSystem.atomicMove(stagingDirPath, targetDirPath)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (t: Throwable) {
                     if (!fileSystem.exists(targetDirPath) && fileSystem.exists(backupDirPath)) {
                         try {

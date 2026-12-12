@@ -4,6 +4,7 @@ import com.github.saintleva.sourcechew.data.network.DownloadBranchApiService
 import com.github.saintleva.sourcechew.data.storage.content.BranchArchiveStorage
 import com.github.saintleva.sourcechew.domain.coroutines.KeyedMutex
 import com.github.saintleva.sourcechew.domain.models.BranchRef
+import com.github.saintleva.sourcechew.domain.models.DownloadBranchProgress
 import com.github.saintleva.sourcechew.domain.models.DownloadBranchStatus
 import com.github.saintleva.sourcechew.domain.repository.DownloadBranchRepository
 import com.github.saintleva.sourcechew.domain.result.DetailsError
@@ -17,7 +18,7 @@ class DownloadBranchRepositoryImpl(
 
     override suspend fun downloadBranch(
         branchRef: BranchRef,
-        onProgress: (DownloadBranchStatus) -> Unit
+        onProgress: (DownloadBranchProgress) -> Unit
     ): Result<String, DetailsError> {
         return keyedMutex.withLock(branchRef) {
             archiveStorage.downloadAndExtract(

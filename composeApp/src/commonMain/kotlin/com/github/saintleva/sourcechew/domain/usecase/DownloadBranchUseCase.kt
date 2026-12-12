@@ -20,15 +20,15 @@ class DownloadBranchUseCaseImpl(
     private val downloadBranchRepository: DownloadBranchRepository
 ) : DownloadBranchUseCase {
 
-    override fun invoke(branchRef: BranchRef): Flow<DownloadBranchStatus> = channelFlow {
+    override fun invoke(branchRef: BranchRef): Flow<DownloadBranchStatus> = channelFlow<DownloadBranchStatus> {
         send(DownloadBranchStatus.Downloading(bytesDownloaded = 0L, totalBytes = null))
 
         try {
             val result = downloadBranchRepository.downloadBranch(
                 branchRef = branchRef,
-                onProgress = { status ->
+                onProgress = { progress ->
                     // trySend emits progress non-blockingly; if channel is closed or full, result is safely dropped
-                    trySend(status)
+                    trySend(progress as DownloadBranchStatus)
                 }
             )
 

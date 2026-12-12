@@ -2,15 +2,20 @@ package com.github.saintleva.sourcechew.data.storage.content
 
 import com.github.saintleva.sourcechew.domain.models.BranchRef
 import kotlinx.coroutines.await
+import org.khronos.webgl.ArrayBuffer
+import org.khronos.webgl.Int8Array
+import org.khronos.webgl.Uint8Array
 import kotlin.js.Promise
 
 fun isJsOpfsSupported(): Boolean {
     return try {
-        js("""
+        js(
+            """
             typeof navigator !== 'undefined' && 
             typeof navigator.storage !== 'undefined' && 
             typeof navigator.storage.getDirectory === 'function'
-        """).unsafeCast<Boolean>()
+        """,
+        ).unsafeCast<Boolean>()
     } catch (_: Throwable) {
         false
     }
@@ -35,8 +40,8 @@ class RealJsOpfsZipStore : OpfsZipStore {
         val rootPromise = js("navigator.storage.getDirectory()").unsafeCast<Promise<dynamic>>()
         val root = rootPromise.await()
         val archivesDir = getDirectoryHandle(root, "sourcechew-archives", create)
-        val ownerDir = getDirectoryHandle(archivesDir, branchRef.repoRef.owner, create)
-        return getDirectoryHandle(ownerDir, branchRef.repoRef.name, create)
+        val ownerDir = getDirectoryHandle(archivesDir, sanitizeStorageName(branchRef.repoRef.owner), create)
+        return getDirectoryHandle(ownerDir, sanitizeStorageName(branchRef.repoRef.name), create)
     }
 
     private suspend fun getFileHandle(
@@ -45,7 +50,7 @@ class RealJsOpfsZipStore : OpfsZipStore {
         create: Boolean
     ): dynamic {
         val options = if (create) js("({ create: true })") else js("({ create: false })")
-        val fileName = "$branchName.zip"
+        val fileName = "${sanitizeStorageName(branchName)}.zip"
         val promise = repoDir.getFileHandle(fileName, options).unsafeCast<Promise<dynamic>>()
         return promise.await()
     }
@@ -62,8 +67,8 @@ class RealJsOpfsZipStore : OpfsZipStore {
         try {
             producer.produce { buffer, bytesRead ->
                 if (bytesRead > 0) {
-                    val slice = if (bytesRead == buffer.size) buffer else buffer.copyOfRange(0, bytesRead)
-                    val uint8Array = js("new Uint8Array(slice)")
+                    val int8Array = buffer.unsafeCast<Int8Array>()
+                    val uint8Array = Uint8Array(int8Array.buffer, int8Array.byteOffset, bytesRead)
                     val writePromise = writable.write(uint8Array).unsafeCast<Promise<dynamic>>()
                     writePromise.await()
                 }
@@ -106,11 +111,11 @@ class RealJsOpfsZipStore : OpfsZipStore {
             val count = minOf(chunkSize.toLong(), fileSize - offset).toInt()
             val slice = file.slice(offset.toDouble(), (offset + count).toDouble())
             val arrayBufferPromise = slice.arrayBuffer().unsafeCast<Promise<dynamic>>()
-            val arrayBuffer = arrayBufferPromise.await()
+            val arrayBuffer = arrayBufferPromise.await().unsafeCast<ArrayBuffer>()
 
-            val int8Array = js("new Int8Array(arrayBuffer)")
+            val int8Array = Int8Array(arrayBuffer)
             val chunkByteArray = ByteArray(count)
-            js("chunkByteArray.set(int8Array)")
+            chunkByteArray.unsafeCast<Int8Array>().set(int8Array)
 
             onChunk.accept(chunkByteArray, count)
             offset += count
@@ -121,7 +126,8 @@ class RealJsOpfsZipStore : OpfsZipStore {
     override suspend fun deleteZip(branchRef: BranchRef) {
         try {
             val repoDir = getRepoDirectoryHandle(branchRef, create = false)
-            val removePromise = repoDir.removeEntry("${branchRef.branch}.zip").unsafeCast<Promise<dynamic>>()
+            val fileName = "${sanitizeStorageName(branchRef.branch)}.zip"
+            val removePromise = repoDir.removeEntry(fileName).unsafeCast<Promise<dynamic>>()
             removePromise.await()
         } catch (_: Throwable) {
             // Ignored if file or directory doesn't exist

@@ -12,7 +12,7 @@ import okio.buffer
 import okio.use
 
 class NativeBranchArchiveStorage(
-    private val branchStorage: BranchStorage,
+    private val branchFileStorage: BranchFileStorage,
     private val fileSystem: FileSystem,
     private val dispatcher: CoroutineDispatcher = ioDispatcher
 ) : BranchArchiveStorage {
@@ -21,49 +21,45 @@ class NativeBranchArchiveStorage(
         branchRef: BranchRef,
         downloader: BranchDownloader,
         onExtractProgress: (filesExtracted: Int, totalFiles: Int?) -> Unit
-    ): Result<String, DetailsError> {
-        val tempZipPath = branchStorage.getTempZipPath(branchRef)
-        val targetDirPath = branchStorage.getTargetDirectoryPath(branchRef)
+    ): Result<String, DetailsError> = withContext(dispatcher) {
+        val tempZipPath = branchFileStorage.getTempZipPath(branchRef)
+        val targetDirPath = branchFileStorage.getTargetDirectoryPath(branchRef)
 
-        return try {
-            val downloadResult = withContext(dispatcher) {
-                tempZipPath.parent?.let { parent ->
-                    if (!fileSystem.exists(parent)) {
-                        fileSystem.createDirectories(parent)
-                    }
+        try {
+            tempZipPath.parent?.let { parent ->
+                if (!fileSystem.exists(parent)) {
+                    fileSystem.createDirectories(parent)
                 }
-                if (fileSystem.exists(tempZipPath)) {
-                    fileSystem.deleteRecursively(tempZipPath)
-                }
+            }
+            if (fileSystem.exists(tempZipPath)) {
+                fileSystem.deleteRecursively(tempZipPath)
+            }
 
-                fileSystem.sink(tempZipPath).buffer().use { sink ->
-                    downloader.download { buffer, bytesRead ->
-                        sink.write(buffer, 0, bytesRead)
-                    }
+            val downloadResult = fileSystem.sink(tempZipPath).buffer().use { sink ->
+                downloader.download { buffer, bytesRead ->
+                    sink.write(buffer, 0, bytesRead)
                 }
             }
 
             when (downloadResult) {
                 is Result.Success -> {
-                    val extractedDir = branchStorage.extractZipArchive(
+                    val extractedDir = branchFileStorage.extractZipArchive(
                         zipPath = tempZipPath,
                         targetDirPath = targetDirPath,
                         onExtractProgress = onExtractProgress
                     )
                     Result.Success(extractedDir)
                 }
-                is Result.Failure -> {
-                    Result.Failure(downloadResult.error)
-                }
+                is Result.Failure -> downloadResult
             }
         } finally {
-            withContext(NonCancellable + dispatcher) {
-                branchStorage.deleteIfExists(tempZipPath)
+            withContext(NonCancellable) {
+                branchFileStorage.deleteIfExists(tempZipPath)
             }
         }
     }
 
     override suspend fun deleteBranch(branchRef: BranchRef) {
-        branchStorage.deleteBranch(branchRef)
+        branchFileStorage.deleteBranch(branchRef)
     }
 }

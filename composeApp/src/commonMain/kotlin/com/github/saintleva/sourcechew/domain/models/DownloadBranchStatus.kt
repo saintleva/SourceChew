@@ -2,6 +2,8 @@ package com.github.saintleva.sourcechew.domain.models
 
 import com.github.saintleva.sourcechew.domain.result.DownloadBranchError
 
+sealed interface DownloadBranchProgress
+
 sealed interface DownloadBranchStatus {
 
     data object Idle : DownloadBranchStatus
@@ -14,7 +16,7 @@ sealed interface DownloadBranchStatus {
     data class Downloading(
         val bytesDownloaded: Long,
         val totalBytes: Long?
-    ) : DownloadBranchStatus {
+    ) : DownloadBranchStatus, DownloadBranchProgress {
         val progress: Float?
             get() = if (totalBytes != null && totalBytes > 0L) {
                 (bytesDownloaded.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
@@ -31,7 +33,7 @@ sealed interface DownloadBranchStatus {
     data class Extracting(
         val filesExtracted: Int = 0,
         val totalFiles: Int? = null
-    ) : DownloadBranchStatus {
+    ) : DownloadBranchStatus, DownloadBranchProgress {
         val progress: Float?
             get() = if (totalFiles != null && totalFiles > 0) {
                 (filesExtracted.toFloat() / totalFiles.toFloat()).coerceIn(0f, 1f)

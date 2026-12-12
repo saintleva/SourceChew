@@ -74,7 +74,7 @@ actual val platformModule = module {
 
     single<BranchArchiveStorage> {
         NativeBranchArchiveStorage(
-            branchStorage = get(),
+            branchFileStorage = get(),
             fileSystem = get()
         )
     }

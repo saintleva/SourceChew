@@ -22,8 +22,8 @@ import com.github.saintleva.sourcechew.data.storage.BytesCodec
 import com.github.saintleva.sourcechew.data.storage.CodecOkioSerializer
 import com.github.saintleva.sourcechew.data.storage.StringFormatCodec
 import com.github.saintleva.sourcechew.data.storage.content.BranchExtractor
-import com.github.saintleva.sourcechew.data.storage.content.BranchStorage
-import com.github.saintleva.sourcechew.data.storage.content.OkioBranchStorage
+import com.github.saintleva.sourcechew.data.storage.content.BranchFileStorage
+import com.github.saintleva.sourcechew.data.storage.content.OkioBranchFileStorage
 import com.github.saintleva.sourcechew.domain.models.FoundOwner
 import com.github.saintleva.sourcechew.domain.models.FoundRepo
 import com.github.saintleva.sourcechew.domain.models.OwnerSearchConditions
@@ -117,8 +117,8 @@ val dataModule = module {
         BranchExtractor(fileSystem = get())
     }
 
-    single<BranchStorage> {
-        OkioBranchStorage(
+    single<BranchFileStorage> {
+        OkioBranchFileStorage(
             baseDir = get(qualifier = qualifier("BranchStorageDirectory")),
             fileSystem = get(),
             extractor = get()

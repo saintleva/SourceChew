@@ -8,7 +8,7 @@ import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toPath
 
-interface BranchStorage {
+interface BranchFileStorage {
     /**
      * Returns a temporary ZIP file path for downloading or staging a branch archive.
      */
@@ -45,20 +45,20 @@ interface BranchStorage {
     suspend fun deleteBranch(branchRef: BranchRef)
 }
 
-class OkioBranchStorage(
+class OkioBranchFileStorage(
     private val baseDir: Path,
     private val fileSystem: FileSystem,
     private val extractor: BranchExtractor = BranchExtractor(fileSystem),
     private val dispatcher: CoroutineDispatcher = ioDispatcher
-) : BranchStorage {
+) : BranchFileStorage {
 
     override fun getTempZipPath(branchRef: BranchRef): Path {
-        val sanitizedBranch = sanitizeName(branchRef.branch)
+        val sanitizedBranch = sanitizeStorageName(branchRef.branch)
         return branchBaseDir(branchRef) / "$sanitizedBranch.zip.tmp"
     }
 
     override fun getTargetDirectoryPath(branchRef: BranchRef): Path {
-        val sanitizedBranch = sanitizeName(branchRef.branch)
+        val sanitizedBranch = sanitizeStorageName(branchRef.branch)
         return branchBaseDir(branchRef) / sanitizedBranch
     }
 
@@ -109,13 +109,8 @@ class OkioBranchStorage(
     }
 
     private fun branchBaseDir(branchRef: BranchRef): Path {
-        val owner = sanitizeName(branchRef.repoRef.owner)
-        val repo = sanitizeName(branchRef.repoRef.name)
+        val owner = sanitizeStorageName(branchRef.repoRef.owner)
+        val repo = sanitizeStorageName(branchRef.repoRef.name)
         return baseDir / owner / repo
-    }
-
-    private fun sanitizeName(name: String): String {
-        val sanitized = name.replace(Regex("[^a-zA-Z0-9._-]"), "_")
-        return if (sanitized.isEmpty() || sanitized == "." || sanitized == "..") "_" else sanitized
     }
 }
