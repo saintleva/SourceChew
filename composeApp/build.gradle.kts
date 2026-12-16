@@ -96,7 +96,9 @@ kotlin {
                 implementation(libs.datastore.core.okio)
                 implementation(libs.datastore.preferences.core)
                 implementation(libs.okio)
-                implementation(libs.kmp.zip.okio)
+
+                implementation(libs.kmp.zip.kotlinx)
+                implementation(libs.ssio.core)
 
                 implementation(libs.napier)
 
@@ -144,8 +146,6 @@ kotlin {
                 implementation(libs.paginator.offset)
                 implementation(libs.cmp.clipboard)
                 implementation(libs.okio)
-                implementation(libs.okio.fakefilesystem)
-                implementation(libs.kmp.zip.okio)
                 implementation(libs.datastore.core)
             }
         }
@@ -216,7 +216,6 @@ kotlin {
             dependsOn(commonMain.get())
             dependencies {
                 implementation(libs.ktor.client.js)
-                implementation(libs.okio.fakefilesystem)
             }
         }
 

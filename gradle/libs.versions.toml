@@ -42,7 +42,7 @@ androidx-security-crypto = "1.1.0"
 multiplatform-settings = "1.3.0"
 napier = "2.7.1"
 koin = "4.2.2"
-koin-plugin = "1.2.3"
+koin-plugin = "1.2.4"
 kotzilla = "2.2.0"
 appdirs = "2.0.0"
 paginator = "10.4.0"
@@ -50,9 +50,10 @@ ktor = "3.6.2"
 buildkonfig = "0.24.1"
 java-keyring = "1.0.4"
 ksafe = "3.3.2"
-kmp-toolkit = "3.5.43"
+kmp-toolkit = "3.5.45"
 monitor = "1.8.0"
-coil = "3.6.3"
+coil = "3.7.0"
+ssio = "1.4.0"
 kmp-zip = "3.0.0"
 
 [libraries]
@@ -110,8 +111,6 @@ datastore-core = { group = "androidx.datastore", name = "datastore-core", versio
 datastore-core-okio = { group = "androidx.datastore", name = "datastore-core-okio", version.ref = "datastore" }
 datastore-preferences-core = { group = "androidx.datastore", name = "datastore-preferences-core", version.ref = "datastore" }
 okio = { group = "com.squareup.okio", name = "okio", version.ref = "okio" }
-okio-fakefilesystem = { group = "com.squareup.okio", name = "okio-fakefilesystem", version.ref = "okio" }
-kmp-zip-okio = { group = "no.synth", name = "kmp-zip-okio", version.ref = "kmp-zip" }
 multiplatform-settings = { group = "com.russhwolf", name = "multiplatform-settings", version.ref = "multiplatform-settings" }
 
 napier = { group = "io.github.aakira", name = "napier", version.ref = "napier" }
@@ -123,9 +122,10 @@ koin-compose = { group = "io.insert-koin", name = "koin-compose", version.ref = 
 koin-compose-viewmodel = { group = "io.insert-koin", name = "koin-compose-viewmodel", version.ref = "koin" }
 koin-test = { group = "io.insert-koin", name = "koin-test", version.ref = "koin" }
 
-kotzilla-sdk-compose = { group = "io.kotzilla", name = "kotzilla-sdk-compose", version.ref = "kotzilla" }
-
 appdirs = { group = "ca.gosyer", name = "kotlin-multiplatform-appdirs", version.ref = "appdirs" }
+
+ssio-core = { group = "dev.karmakrafts.ssio", name = "ssio-core", version.ref = "ssio" }
+kmp-zip-kotlinx = { group = "no.synth", name = "kmp-zip-kotlinx", version.ref = "kmp-zip" }
 
 paginator-bom = { group = "io.github.jamal-wia", name = "paginator-bom", version.ref = "paginator" }
 paginator-offset = { group = "io.github.jamal-wia", name = "paginator-offset" }
