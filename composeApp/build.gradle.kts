@@ -147,6 +147,7 @@ kotlin {
                 implementation(libs.cmp.clipboard)
                 implementation(libs.okio)
                 implementation(libs.datastore.core)
+                implementation(libs.ssio.vfs)
             }
         }
 

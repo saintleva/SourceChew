@@ -20,7 +20,7 @@ koinCompiler = { id = "io.insert-koin.compiler.plugin", version.ref = "koin-plug
 agp = "9.5.3"
 android-compileSdk = "37"
 android-compileSdkMinor = "2"
-android-minSdk = "24"
+android-minSdk = "26"
 android-targetSdk = "37"
 androidx-activityCompose = "1.13.0"
 androidx-lifecycle = "2.11.0"
@@ -125,6 +125,7 @@ koin-test = { group = "io.insert-koin", name = "koin-test", version.ref = "koin"
 appdirs = { group = "ca.gosyer", name = "kotlin-multiplatform-appdirs", version.ref = "appdirs" }
 
 ssio-core = { group = "dev.karmakrafts.ssio", name = "ssio-core", version.ref = "ssio" }
+ssio-vfs = { group = "dev.karmakrafts.ssio", name = "ssio-vfs", version.ref = "ssio" }
 kmp-zip-kotlinx = { group = "no.synth", name = "kmp-zip-kotlinx", version.ref = "kmp-zip" }
 
 paginator-bom = { group = "io.github.jamal-wia", name = "paginator-bom", version.ref = "paginator" }

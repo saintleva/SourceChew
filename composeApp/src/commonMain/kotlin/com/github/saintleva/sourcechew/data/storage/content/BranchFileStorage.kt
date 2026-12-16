@@ -2,11 +2,11 @@ package com.github.saintleva.sourcechew.data.storage.content
 
 import com.github.saintleva.sourcechew.domain.coroutines.ioDispatcher
 import com.github.saintleva.sourcechew.domain.models.BranchRef
+import dev.karmakrafts.ssio.api.AsyncFileSystem
+import dev.karmakrafts.ssio.api.Path
+import dev.karmakrafts.ssio.api.div
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-import okio.FileSystem
-import okio.Path
-import okio.Path.Companion.toPath
 
 interface BranchFileStorage {
     /**
@@ -45,9 +45,9 @@ interface BranchFileStorage {
     suspend fun deleteBranch(branchRef: BranchRef)
 }
 
-class OkioBranchFileStorage(
+class SsioBranchFileStorage(
     private val baseDir: Path,
-    private val fileSystem: FileSystem,
+    private val fileSystem: AsyncFileSystem,
     private val extractor: BranchExtractor = BranchExtractor(fileSystem),
     private val dispatcher: CoroutineDispatcher = ioDispatcher
 ) : BranchFileStorage {
@@ -63,14 +63,12 @@ class OkioBranchFileStorage(
     }
 
     override suspend fun isBranchExtracted(branchRef: BranchRef): Boolean = withContext(dispatcher) {
-        fileSystem.metadataOrNull(getTargetDirectoryPath(branchRef))?.isDirectory == true
+        fileSystem.isDirectory(getTargetDirectoryPath(branchRef))
     }
 
     override suspend fun deleteIfExists(path: Path) {
         withContext(dispatcher) {
-            if (fileSystem.exists(path)) {
-                fileSystem.deleteRecursively(path)
-            }
+            fileSystem.deleteIfExists(path)
         }
     }
 
@@ -79,9 +77,9 @@ class OkioBranchFileStorage(
             val targetDir = getTargetDirectoryPath(branchRef)
             val parent = targetDir.parent
             val stagingDir = parent?.let { it / "${targetDir.name}.staging.tmp" }
-                ?: "${targetDir.name}.staging.tmp".toPath()
+                ?: Path("${targetDir.name}.staging.tmp")
             val backupDir = parent?.let { it / "${targetDir.name}.backup.tmp" }
-                ?: "${targetDir.name}.backup.tmp".toPath()
+                ?: Path("${targetDir.name}.backup.tmp")
 
             listOf(
                 getTempZipPath(branchRef),
@@ -89,9 +87,7 @@ class OkioBranchFileStorage(
                 stagingDir,
                 backupDir
             ).forEach { path ->
-                if (fileSystem.exists(path)) {
-                    fileSystem.deleteRecursively(path)
-                }
+                fileSystem.deleteIfExists(path)
             }
         }
     }

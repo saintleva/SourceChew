@@ -21,9 +21,13 @@ import com.github.saintleva.sourcechew.data.storage.AppPreferences
 import com.github.saintleva.sourcechew.data.storage.BytesCodec
 import com.github.saintleva.sourcechew.data.storage.CodecOkioSerializer
 import com.github.saintleva.sourcechew.data.storage.StringFormatCodec
+import com.github.saintleva.sourcechew.data.storage.content.BranchArchiveStorage
 import com.github.saintleva.sourcechew.data.storage.content.BranchExtractor
 import com.github.saintleva.sourcechew.data.storage.content.BranchFileStorage
-import com.github.saintleva.sourcechew.data.storage.content.OkioBranchFileStorage
+import com.github.saintleva.sourcechew.data.storage.content.SsioBranchArchiveStorage
+import com.github.saintleva.sourcechew.data.storage.content.SsioBranchFileStorage
+import dev.karmakrafts.ssio.AsyncSystemFileSystem
+import dev.karmakrafts.ssio.api.AsyncFileSystem
 import com.github.saintleva.sourcechew.domain.models.FoundOwner
 import com.github.saintleva.sourcechew.domain.models.FoundRepo
 import com.github.saintleva.sourcechew.domain.models.OwnerSearchConditions
@@ -113,15 +117,26 @@ val dataModule = module {
         OwnerDetailsRepositoryImpl(apiService = get())
     }
 
+    single<AsyncFileSystem> {
+        AsyncSystemFileSystem
+    }
+
     single<BranchExtractor> {
         BranchExtractor(fileSystem = get())
     }
 
     single<BranchFileStorage> {
-        OkioBranchFileStorage(
+        SsioBranchFileStorage(
             baseDir = get(qualifier = qualifier("BranchStorageDirectory")),
             fileSystem = get(),
             extractor = get()
+        )
+    }
+
+    single<BranchArchiveStorage> {
+        SsioBranchArchiveStorage(
+            branchFileStorage = get(),
+            fileSystem = get()
         )
     }
 

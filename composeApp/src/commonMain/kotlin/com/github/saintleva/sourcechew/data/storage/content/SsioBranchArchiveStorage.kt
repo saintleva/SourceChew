@@ -4,16 +4,16 @@ import com.github.saintleva.sourcechew.domain.coroutines.ioDispatcher
 import com.github.saintleva.sourcechew.domain.models.BranchRef
 import com.github.saintleva.sourcechew.domain.result.DetailsError
 import com.github.saintleva.sourcechew.domain.result.Result
+import dev.karmakrafts.ssio.api.AsyncFileSystem
+import dev.karmakrafts.ssio.api.buffered
+import dev.karmakrafts.ssio.api.use
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
-import okio.FileSystem
-import okio.buffer
-import okio.use
 
-class NativeBranchArchiveStorage(
+class SsioBranchArchiveStorage(
     private val branchFileStorage: BranchFileStorage,
-    private val fileSystem: FileSystem,
+    private val fileSystem: AsyncFileSystem,
     private val dispatcher: CoroutineDispatcher = ioDispatcher
 ) : BranchArchiveStorage {
 
@@ -26,29 +26,29 @@ class NativeBranchArchiveStorage(
         val targetDirPath = branchFileStorage.getTargetDirectoryPath(branchRef)
 
         try {
-            tempZipPath.parent?.let { parent ->
-                if (!fileSystem.exists(parent)) {
-                    fileSystem.createDirectories(parent)
-                }
-            }
-            if (fileSystem.exists(tempZipPath)) {
-                fileSystem.deleteRecursively(tempZipPath)
+            val zipParent = tempZipPath.parent
+            if (zipParent != null && !fileSystem.exists(zipParent)) {
+                fileSystem.createDirectories(zipParent)
             }
 
-            val downloadResult = fileSystem.sink(tempZipPath).buffer().use { sink ->
-                downloader.download { buffer, bytesRead ->
-                    sink.write(buffer, 0, bytesRead)
+            fileSystem.deleteIfExists(tempZipPath)
+
+            val downloadResult = fileSystem.sink(tempZipPath, append = false).buffered().use { sink ->
+                val result = downloader.download { buffer, bytesRead ->
+                    sink.writeByteArray(buffer, 0, bytesRead)
                 }
+                sink.flush()
+                result
             }
 
             when (downloadResult) {
                 is Result.Success -> {
-                    val extractedDir = branchFileStorage.extractZipArchive(
+                    val extractedPath = branchFileStorage.extractZipArchive(
                         zipPath = tempZipPath,
                         targetDirPath = targetDirPath,
                         onExtractProgress = onExtractProgress
                     )
-                    Result.Success(extractedDir)
+                    Result.Success(extractedPath)
                 }
                 is Result.Failure -> downloadResult
             }
