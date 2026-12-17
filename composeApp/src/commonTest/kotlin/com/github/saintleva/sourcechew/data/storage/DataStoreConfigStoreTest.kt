@@ -1,6 +1,8 @@
 package com.github.saintleva.sourcechew.data.storage
 
 import androidx.datastore.core.DataStore
+import com.github.saintleva.sourcechew.data.storage.preferences.AppPreferences
+import com.github.saintleva.sourcechew.data.storage.preferences.DataStoreConfigStore
 import com.github.saintleva.sourcechew.domain.models.AppSettings
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe

@@ -3,8 +3,8 @@ package com.github.saintleva.sourcechew.di
 import com.github.saintleva.sourcechew.data.auth.AuthRepositoryImpl
 import com.github.saintleva.sourcechew.data.secure.DefaultTokenStorage
 import com.github.saintleva.sourcechew.data.secure.SecureTokenStorage
-import com.github.saintleva.sourcechew.data.storage.AppPreferences
-import com.github.saintleva.sourcechew.data.storage.DataStoreConfigStore
+import com.github.saintleva.sourcechew.data.storage.preferences.AppPreferences
+import com.github.saintleva.sourcechew.data.storage.preferences.DataStoreConfigStore
 import com.github.saintleva.sourcechew.domain.models.AppSettings
 import com.github.saintleva.sourcechew.domain.models.FoundOwner
 import com.github.saintleva.sourcechew.domain.models.FoundRepo

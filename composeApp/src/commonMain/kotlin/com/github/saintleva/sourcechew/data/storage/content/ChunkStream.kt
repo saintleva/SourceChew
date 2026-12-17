@@ -11,13 +11,6 @@ fun interface ChunkConsumer {
 }
 
 /**
- * Producer interface for generating or streaming byte chunks to `writer`.
- */
-fun interface ChunkProducer {
-    suspend fun produce(writer: ChunkConsumer)
-}
-
-/**
  * Downloader interface for downloading a branch archive and streaming byte chunks to `onChunk`.
  */
 fun interface BranchDownloader {

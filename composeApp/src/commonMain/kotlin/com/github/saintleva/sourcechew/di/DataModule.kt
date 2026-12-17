@@ -17,13 +17,15 @@ import com.github.saintleva.sourcechew.data.network.createHttpClient
 import com.github.saintleva.sourcechew.data.repository.DownloadBranchRepositoryImpl
 import com.github.saintleva.sourcechew.data.repository.OwnerDetailsRepositoryImpl
 import com.github.saintleva.sourcechew.data.repository.RepoDetailsRepositoryImpl
-import com.github.saintleva.sourcechew.data.storage.AppPreferences
-import com.github.saintleva.sourcechew.data.storage.BytesCodec
-import com.github.saintleva.sourcechew.data.storage.CodecOkioSerializer
-import com.github.saintleva.sourcechew.data.storage.StringFormatCodec
+import com.github.saintleva.sourcechew.data.storage.preferences.AppPreferences
+import com.github.saintleva.sourcechew.data.storage.preferences.BytesCodec
+import com.github.saintleva.sourcechew.data.storage.preferences.CodecOkioSerializer
+import com.github.saintleva.sourcechew.data.storage.preferences.StringFormatCodec
 import com.github.saintleva.sourcechew.data.storage.content.BranchArchiveStorage
 import com.github.saintleva.sourcechew.data.storage.content.BranchExtractor
 import com.github.saintleva.sourcechew.data.storage.content.BranchFileStorage
+import com.github.saintleva.sourcechew.data.storage.content.HenrikBranchExtractor
+import com.github.saintleva.sourcechew.data.storage.content.ZipSecurityConfig
 import com.github.saintleva.sourcechew.data.storage.content.SsioBranchArchiveStorage
 import com.github.saintleva.sourcechew.data.storage.content.SsioBranchFileStorage
 import dev.karmakrafts.ssio.AsyncSystemFileSystem
@@ -121,8 +123,15 @@ val dataModule = module {
         AsyncSystemFileSystem
     }
 
+    single {
+        ZipSecurityConfig()
+    }
+
     single<BranchExtractor> {
-        BranchExtractor(fileSystem = get())
+        HenrikBranchExtractor(
+            fileSystem = get(),
+            securityConfig = get()
+        )
     }
 
     single<BranchFileStorage> {

@@ -1,4 +1,4 @@
-package com.github.saintleva.sourcechew.data.storage
+package com.github.saintleva.sourcechew.data.storage.preferences
 
 import com.github.saintleva.sourcechew.domain.models.AppSettings
 import com.github.saintleva.sourcechew.domain.models.OwnerSearchConditions

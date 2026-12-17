@@ -1,4 +1,4 @@
-package com.github.saintleva.sourcechew.data.storage
+package com.github.saintleva.sourcechew.data.storage.preferences
 
 import kotlinx.serialization.BinaryFormat
 import kotlinx.serialization.KSerializer

@@ -1,7 +1,7 @@
 package com.github.saintleva.sourcechew.di
 
 import com.github.saintleva.sourcechew.data.secure.SecureKeyValueStorage
-import com.github.saintleva.sourcechew.data.storage.MultiplatformSettingsKeyValueStorage
+import com.github.saintleva.sourcechew.data.secure.MultiplatformSettingsKeyValueStorage
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.StorageSettings
 import org.koin.dsl.module

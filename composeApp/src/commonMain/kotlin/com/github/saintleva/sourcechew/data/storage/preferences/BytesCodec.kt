@@ -1,4 +1,4 @@
-package com.github.saintleva.sourcechew.data.storage
+package com.github.saintleva.sourcechew.data.storage.preferences
 
 
 interface BytesCodec<T> {

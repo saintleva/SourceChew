@@ -1,7 +1,5 @@
-package com.github.saintleva.sourcechew.data.storage
+package com.github.saintleva.sourcechew.data.secure
 
-import com.github.saintleva.sourcechew.data.secure.ClearableSecureKeyValueStorage
-import com.github.saintleva.sourcechew.data.secure.SecureKeyValueStorage
 import com.github.saintleva.sourcechew.domain.coroutines.ioDispatcher
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.CoroutineDispatcher

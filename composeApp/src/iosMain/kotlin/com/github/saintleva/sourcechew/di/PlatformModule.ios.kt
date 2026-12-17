@@ -5,8 +5,8 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.okio.OkioStorage
 import com.github.saintleva.sourcechew.BuildKonfig
 import com.github.saintleva.sourcechew.data.secure.SecureKeyValueStorage
-import com.github.saintleva.sourcechew.data.storage.AppPreferences
-import com.github.saintleva.sourcechew.data.storage.MultiplatformSettingsKeyValueStorage
+import com.github.saintleva.sourcechew.data.storage.preferences.AppPreferences
+import com.github.saintleva.sourcechew.data.secure.MultiplatformSettingsKeyValueStorage
 import com.russhwolf.settings.ExperimentalSettingsImplementation
 import com.russhwolf.settings.KeychainSettings
 import com.russhwolf.settings.Settings

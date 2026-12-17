@@ -7,7 +7,7 @@ import ca.gosyer.appdirs.AppDirs
 import com.github.saintleva.sourcechew.BuildKonfig
 import com.github.saintleva.sourcechew.data.secure.DesktopSecureKeyValueStorage
 import com.github.saintleva.sourcechew.data.secure.SecureKeyValueStorage
-import com.github.saintleva.sourcechew.data.storage.AppPreferences
+import com.github.saintleva.sourcechew.data.storage.preferences.AppPreferences
 import dev.karmakrafts.ssio.api.Path
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath

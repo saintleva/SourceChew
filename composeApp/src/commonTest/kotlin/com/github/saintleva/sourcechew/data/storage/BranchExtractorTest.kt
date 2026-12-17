@@ -1,6 +1,8 @@
 package com.github.saintleva.sourcechew.data.storage
 
 import com.github.saintleva.sourcechew.data.storage.content.BranchExtractor
+import com.github.saintleva.sourcechew.data.storage.content.HenrikBranchExtractor
+import com.github.saintleva.sourcechew.data.storage.content.ZipSecurityConfig
 import dev.karmakrafts.ssio.api.Path
 import dev.karmakrafts.ssio.api.buffered
 import dev.karmakrafts.ssio.api.div
@@ -9,6 +11,7 @@ import dev.karmakrafts.ssio.api.writeString
 import dev.karmakrafts.ssio.vfs.AsyncVirtualFileSystem
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -20,7 +23,7 @@ class BranchExtractorTest : FunSpec({
 
     val fileSystem = AsyncVirtualFileSystem()
     val tempBaseDir = Path("/test_extractor")
-    val extractor = BranchExtractor(fileSystem = fileSystem)
+    val extractor: BranchExtractor = HenrikBranchExtractor(fileSystem = fileSystem)
 
     fun createSampleZip(entries: Map<String, String>): ByteArray {
         val baos = ByteArrayOutputStream()
@@ -120,5 +123,137 @@ class BranchExtractorTest : FunSpec({
         fileSystem.exists(sampleFile) shouldBe true
         val existingContent = fileSystem.source(sampleFile).buffered().use { it.readByteArray().decodeToString() }
         existingContent shouldBe "important existing data"
+    }
+
+    test("rejects archive when zip file size exceeds maxZipSizeBytes") {
+        val zipData = createSampleZip(
+            mapOf("repo-sha/file.txt" to "data")
+        )
+        val zipPath = tempBaseDir / "large_archive.zip"
+        val targetDir = tempBaseDir / "target_large_archive"
+
+        fileSystem.sink(zipPath, append = false).buffered().use {
+            it.writeByteArray(zipData)
+            it.flush()
+        }
+
+        val customExtractor = HenrikBranchExtractor(
+            fileSystem = fileSystem,
+            securityConfig = ZipSecurityConfig(maxZipSizeBytes = 10L)
+        )
+
+        val result = runCatching {
+            customExtractor.extract(zipPath, targetDir)
+        }
+        result.isFailure shouldBe true
+        result.exceptionOrNull().shouldBeInstanceOf<IllegalStateException>()
+    }
+
+    test("rejects archive when total entries count exceeds maxTotalEntries") {
+        val zipData = createSampleZip(
+            mapOf(
+                "repo-sha/file1.txt" to "1",
+                "repo-sha/file2.txt" to "2",
+                "repo-sha/file3.txt" to "3"
+            )
+        )
+        val zipPath = tempBaseDir / "many_entries.zip"
+        val targetDir = tempBaseDir / "target_many_entries"
+
+        fileSystem.sink(zipPath, append = false).buffered().use {
+            it.writeByteArray(zipData)
+            it.flush()
+        }
+
+        val customExtractor = HenrikBranchExtractor(
+            fileSystem = fileSystem,
+            securityConfig = ZipSecurityConfig(maxTotalEntries = 2)
+        )
+
+        val result = runCatching {
+            customExtractor.extract(zipPath, targetDir)
+        }
+        result.isFailure shouldBe true
+        result.exceptionOrNull().shouldBeInstanceOf<IllegalStateException>()
+    }
+
+    test("rejects archive when path depth exceeds maxPathDepth") {
+        val zipData = createSampleZip(
+            mapOf("repo-sha/a/b/c/d/e.txt" to "nested")
+        )
+        val zipPath = tempBaseDir / "deep_path.zip"
+        val targetDir = tempBaseDir / "target_deep_path"
+
+        fileSystem.sink(zipPath, append = false).buffered().use {
+            it.writeByteArray(zipData)
+            it.flush()
+        }
+
+        val customExtractor = HenrikBranchExtractor(
+            fileSystem = fileSystem,
+            securityConfig = ZipSecurityConfig(maxPathDepth = 3)
+        )
+
+        val result = runCatching {
+            customExtractor.extract(zipPath, targetDir)
+        }
+        result.isFailure shouldBe true
+        result.exceptionOrNull().shouldBeInstanceOf<IllegalStateException>()
+    }
+
+    test("rejects archive when single file uncompressed size exceeds maxSingleFileBytes") {
+        val largeContent = "A".repeat(200)
+        val zipData = createSampleZip(
+            mapOf("repo-sha/bomb.txt" to largeContent)
+        )
+        val zipPath = tempBaseDir / "single_file_bomb.zip"
+        val targetDir = tempBaseDir / "target_single_file_bomb"
+
+        fileSystem.sink(zipPath, append = false).buffered().use {
+            it.writeByteArray(zipData)
+            it.flush()
+        }
+
+        val customExtractor = HenrikBranchExtractor(
+            fileSystem = fileSystem,
+            securityConfig = ZipSecurityConfig(maxSingleFileBytes = 50L)
+        )
+
+        val result = runCatching {
+            customExtractor.extract(zipPath, targetDir)
+        }
+        result.isFailure shouldBe true
+        result.exceptionOrNull().shouldBeInstanceOf<IllegalStateException>()
+    }
+
+    test("rejects archive when total uncompressed size exceeds maxTotalUncompressedBytes") {
+        val content = "B".repeat(60)
+        val zipData = createSampleZip(
+            mapOf(
+                "repo-sha/part1.txt" to content,
+                "repo-sha/part2.txt" to content
+            )
+        )
+        val zipPath = tempBaseDir / "total_bomb.zip"
+        val targetDir = tempBaseDir / "target_total_bomb"
+
+        fileSystem.sink(zipPath, append = false).buffered().use {
+            it.writeByteArray(zipData)
+            it.flush()
+        }
+
+        val customExtractor = HenrikBranchExtractor(
+            fileSystem = fileSystem,
+            securityConfig = ZipSecurityConfig(
+                maxSingleFileBytes = 100L,
+                maxTotalUncompressedBytes = 100L
+            )
+        )
+
+        val result = runCatching {
+            customExtractor.extract(zipPath, targetDir)
+        }
+        result.isFailure shouldBe true
+        result.exceptionOrNull().shouldBeInstanceOf<IllegalStateException>()
     }
 })

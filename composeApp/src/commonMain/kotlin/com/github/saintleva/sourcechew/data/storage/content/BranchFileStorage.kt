@@ -48,7 +48,7 @@ interface BranchFileStorage {
 class SsioBranchFileStorage(
     private val baseDir: Path,
     private val fileSystem: AsyncFileSystem,
-    private val extractor: BranchExtractor = BranchExtractor(fileSystem),
+    private val extractor: BranchExtractor = HenrikBranchExtractor(fileSystem),
     private val dispatcher: CoroutineDispatcher = ioDispatcher
 ) : BranchFileStorage {
 

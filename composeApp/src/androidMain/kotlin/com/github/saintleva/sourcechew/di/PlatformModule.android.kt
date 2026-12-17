@@ -5,7 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.okio.OkioStorage
 import com.github.saintleva.sourcechew.data.secure.SecureKeyValueStorage
-import com.github.saintleva.sourcechew.data.storage.AppPreferences
+import com.github.saintleva.sourcechew.data.storage.preferences.AppPreferences
 import com.github.saintleva.sourcechew.data.storage.KSafeKeyValueStorage
 import dev.karmakrafts.ssio.api.Path
 import eu.anifantakis.lib.ksafe.KSafe
