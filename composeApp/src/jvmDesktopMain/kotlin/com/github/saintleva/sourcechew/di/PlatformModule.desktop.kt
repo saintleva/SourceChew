@@ -5,6 +5,8 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.okio.OkioStorage
 import ca.gosyer.appdirs.AppDirs
 import com.github.saintleva.sourcechew.BuildKonfig
+import com.github.saintleva.sourcechew.data.network.DownloadBranchApiService
+import com.github.saintleva.sourcechew.data.network.KtorGithubDownloadBranchApiService
 import com.github.saintleva.sourcechew.data.secure.DesktopSecureKeyValueStorage
 import com.github.saintleva.sourcechew.data.secure.SecureKeyValueStorage
 import com.github.saintleva.sourcechew.data.storage.preferences.AppPreferences
@@ -48,12 +50,16 @@ actual val platformModule = module {
 
     single<SecureKeyValueStorage> { DesktopSecureKeyValueStorage() }
 
-    single<Path>(org.koin.core.qualifier.qualifier("BranchStorageDirectory")) {
+    single<Path>(BranchStorageDirectoryQualifier) {
         val userDataDir = get<AppDirs>().getUserDataDir()
         val reposDir = File(userDataDir, "repos")
         if (!reposDir.exists()) {
             reposDir.mkdirs()
         }
         Path(reposDir.absolutePath)
+    }
+
+    single<DownloadBranchApiService> {
+        KtorGithubDownloadBranchApiService(httpClient = get(qualifier = MainHttpClientQualifier))
     }
 }

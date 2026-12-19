@@ -4,9 +4,11 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.okio.OkioStorage
+import com.github.saintleva.sourcechew.data.network.DownloadBranchApiService
+import com.github.saintleva.sourcechew.data.network.KtorGithubDownloadBranchApiService
 import com.github.saintleva.sourcechew.data.secure.SecureKeyValueStorage
-import com.github.saintleva.sourcechew.data.storage.preferences.AppPreferences
 import com.github.saintleva.sourcechew.data.storage.KSafeKeyValueStorage
+import com.github.saintleva.sourcechew.data.storage.preferences.AppPreferences
 import dev.karmakrafts.ssio.api.Path
 import eu.anifantakis.lib.ksafe.KSafe
 import okio.FileSystem
@@ -34,7 +36,11 @@ actual val platformModule = module {
         KSafeKeyValueStorage(ksafe = get())
     }
 
-    single<Path>(org.koin.core.qualifier.qualifier("BranchStorageDirectory")) {
+    single<Path>(BranchStorageDirectoryQualifier) {
         Path(get<Context>().filesDir.resolve("repos").absolutePath)
+    }
+
+    single<DownloadBranchApiService> {
+        KtorGithubDownloadBranchApiService(httpClient = get(qualifier = MainHttpClientQualifier))
     }
 }

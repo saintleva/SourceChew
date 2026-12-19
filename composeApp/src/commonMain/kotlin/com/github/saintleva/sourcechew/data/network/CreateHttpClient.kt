@@ -13,7 +13,7 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
 
-internal fun createHttpClient(authRepository: AuthRepository, baseUrl: String) = HttpClient {
+fun createMainHttpClient(authRepository: AuthRepository, baseUrl: String) = HttpClient {
     install(ContentNegotiation) {
         json(Json{
             prettyPrint = true
@@ -38,6 +38,16 @@ internal fun createHttpClient(authRepository: AuthRepository, baseUrl: String) =
             sendWithoutRequest { true }
         }
     }
+    defaultRequest {
+        url {
+            protocol = URLProtocol.HTTPS
+            host = baseUrl
+        }
+    }
+}
+
+fun createProxyHttpClient(baseUrl: String) = HttpClient {
+    followRedirects = true
     defaultRequest {
         url {
             protocol = URLProtocol.HTTPS

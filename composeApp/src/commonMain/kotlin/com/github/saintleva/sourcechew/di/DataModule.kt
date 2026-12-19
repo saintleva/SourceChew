@@ -3,7 +3,6 @@ package com.github.saintleva.sourcechew.di
 import androidx.datastore.core.okio.OkioSerializer
 import com.github.saintleva.sourcechew.data.network.DownloadBranchApiService
 import com.github.saintleva.sourcechew.data.network.KtorBranchesApiService
-import com.github.saintleva.sourcechew.data.network.KtorDownloadBranchApiService
 import com.github.saintleva.sourcechew.data.network.KtorMembersApiService
 import com.github.saintleva.sourcechew.data.network.KtorOwnerDetailsApiService
 import com.github.saintleva.sourcechew.data.network.KtorOwnerReposApiService
@@ -13,23 +12,22 @@ import com.github.saintleva.sourcechew.data.network.KtorSearchInReposApiService
 import com.github.saintleva.sourcechew.data.network.KtorUserOrgsApiService
 import com.github.saintleva.sourcechew.data.network.OwnerDetailsApiService
 import com.github.saintleva.sourcechew.data.network.RepoDetailsApiService
-import com.github.saintleva.sourcechew.data.network.createHttpClient
+import com.github.saintleva.sourcechew.data.network.createMainHttpClient
+import com.github.saintleva.sourcechew.data.network.createProxyHttpClient
 import com.github.saintleva.sourcechew.data.repository.DownloadBranchRepositoryImpl
 import com.github.saintleva.sourcechew.data.repository.OwnerDetailsRepositoryImpl
 import com.github.saintleva.sourcechew.data.repository.RepoDetailsRepositoryImpl
-import com.github.saintleva.sourcechew.data.storage.preferences.AppPreferences
-import com.github.saintleva.sourcechew.data.storage.preferences.BytesCodec
-import com.github.saintleva.sourcechew.data.storage.preferences.CodecOkioSerializer
-import com.github.saintleva.sourcechew.data.storage.preferences.StringFormatCodec
 import com.github.saintleva.sourcechew.data.storage.content.BranchArchiveStorage
 import com.github.saintleva.sourcechew.data.storage.content.BranchExtractor
 import com.github.saintleva.sourcechew.data.storage.content.BranchFileStorage
 import com.github.saintleva.sourcechew.data.storage.content.HenrikBranchExtractor
-import com.github.saintleva.sourcechew.data.storage.content.ZipSecurityConfig
 import com.github.saintleva.sourcechew.data.storage.content.SsioBranchArchiveStorage
 import com.github.saintleva.sourcechew.data.storage.content.SsioBranchFileStorage
-import dev.karmakrafts.ssio.AsyncSystemFileSystem
-import dev.karmakrafts.ssio.api.AsyncFileSystem
+import com.github.saintleva.sourcechew.data.storage.content.ZipSecurityConfig
+import com.github.saintleva.sourcechew.data.storage.preferences.AppPreferences
+import com.github.saintleva.sourcechew.data.storage.preferences.BytesCodec
+import com.github.saintleva.sourcechew.data.storage.preferences.CodecOkioSerializer
+import com.github.saintleva.sourcechew.data.storage.preferences.StringFormatCodec
 import com.github.saintleva.sourcechew.domain.models.FoundOwner
 import com.github.saintleva.sourcechew.domain.models.FoundRepo
 import com.github.saintleva.sourcechew.domain.models.OwnerSearchConditions
@@ -42,12 +40,28 @@ import com.github.saintleva.sourcechew.domain.repository.OwnerReposRepository
 import com.github.saintleva.sourcechew.domain.repository.RepoDetailsRepository
 import com.github.saintleva.sourcechew.domain.repository.SearchRepository
 import com.github.saintleva.sourcechew.domain.repository.UserOrgsRepository
+import dev.karmakrafts.ssio.AsyncSystemFileSystem
+import dev.karmakrafts.ssio.api.AsyncFileSystem
 import io.ktor.client.HttpClient
 import kotlinx.serialization.StringFormat
 import kotlinx.serialization.json.Json
+import org.koin.core.qualifier.Qualifier
+import org.koin.core.qualifier.QualifierValue
 import org.koin.core.qualifier.qualifier
 import org.koin.dsl.module
 
+
+object MainHttpClientQualifier : Qualifier {
+    override val value get() = "MainHttpClientQualifier"
+}
+
+object ProxyHttpClientQualifier : Qualifier {
+    override val value get() = "ProxyHttpClientQualifier"
+}
+
+object BranchStorageDirectoryQualifier : Qualifier {
+    override val value get() = "BranchStorageDirectoryQualifier"
+}
 
 val dataModule = module {
 
@@ -72,43 +86,49 @@ val dataModule = module {
         )
     }
 
-    single<HttpClient> {
-        createHttpClient(
+    single<HttpClient>(MainHttpClientQualifier) {
+        createMainHttpClient(
             authRepository = get(),
             baseUrl = "api.github.com"
         )
     }
 
+    single<HttpClient>(ProxyHttpClientQualifier) {
+        createProxyHttpClient(
+            baseUrl = "sourcechew-proxy.liaukevichanton.workers.dev"
+        )
+    }
+
     single<SearchRepository<RepoSearchConditions, FoundRepo>>(qualifier<FoundRepo>()) {
-        KtorSearchInReposApiService(httpClient = get())
+        KtorSearchInReposApiService(httpClient = get(qualifier = MainHttpClientQualifier))
     }
 
     single<SearchRepository<OwnerSearchConditions, FoundOwner>>(qualifier<FoundOwner>()) {
-        KtorSearchInOwnersApiService(httpClient = get())
+        KtorSearchInOwnersApiService(httpClient = get(qualifier = MainHttpClientQualifier))
     }
 
     single<RepoDetailsApiService> {
-        KtorRepoDetailsApiService(httpClient = get())
+        KtorRepoDetailsApiService(httpClient = get(qualifier = MainHttpClientQualifier))
     }
 
     single<BranchesRepository> {
-        KtorBranchesApiService(httpClient = get())
+        KtorBranchesApiService(httpClient = get(qualifier = MainHttpClientQualifier))
     }
 
     single<OwnerDetailsApiService> {
-        KtorOwnerDetailsApiService(httpClient = get())
+        KtorOwnerDetailsApiService(httpClient = get(qualifier = MainHttpClientQualifier))
     }
 
     single<MembersRepository> {
-        KtorMembersApiService(httpClient = get())
+        KtorMembersApiService(httpClient = get(qualifier = MainHttpClientQualifier))
     }
 
     single<UserOrgsRepository> {
-        KtorUserOrgsApiService(httpClient = get())
+        KtorUserOrgsApiService(httpClient = get(qualifier = MainHttpClientQualifier))
     }
 
     single<OwnerReposRepository> {
-        KtorOwnerReposApiService(httpClient = get())
+        KtorOwnerReposApiService(httpClient = get(qualifier = MainHttpClientQualifier))
     }
 
     single<RepoDetailsRepository> {
@@ -119,13 +139,9 @@ val dataModule = module {
         OwnerDetailsRepositoryImpl(apiService = get())
     }
 
-    single<AsyncFileSystem> {
-        AsyncSystemFileSystem
-    }
+    single<AsyncFileSystem> { AsyncSystemFileSystem }
 
-    single {
-        ZipSecurityConfig()
-    }
+    single { ZipSecurityConfig() }
 
     single<BranchExtractor> {
         HenrikBranchExtractor(
@@ -136,7 +152,7 @@ val dataModule = module {
 
     single<BranchFileStorage> {
         SsioBranchFileStorage(
-            baseDir = get(qualifier = qualifier("BranchStorageDirectory")),
+            baseDir = get(qualifier = BranchStorageDirectoryQualifier),
             fileSystem = get(),
             extractor = get()
         )
@@ -147,10 +163,6 @@ val dataModule = module {
             branchFileStorage = get(),
             fileSystem = get()
         )
-    }
-
-    single<DownloadBranchApiService> {
-        KtorDownloadBranchApiService(httpClient = get())
     }
 
     single<DownloadBranchRepository> {

@@ -11,6 +11,7 @@ import com.github.saintleva.sourcechew.ui.screens.branches.BranchesViewModel
 import com.github.saintleva.sourcechew.ui.screens.details.owner.OwnerDetailsViewModel
 import com.github.saintleva.sourcechew.ui.screens.ownerrepos.OwnerReposViewModel
 import com.github.saintleva.sourcechew.ui.screens.details.repo.RepoDetailsViewModel
+import com.github.saintleva.sourcechew.ui.screens.download.DownloadBranchViewModel
 import com.github.saintleva.sourcechew.ui.screens.found.FoundOwnerViewModel
 import com.github.saintleva.sourcechew.ui.screens.found.FoundRepoViewModel
 import com.github.saintleva.sourcechew.ui.screens.members.MembersViewModel
@@ -21,8 +22,10 @@ import com.github.saintleva.sourcechew.ui.screens.settings.SettingsViewModel
 import com.mobilebytelabs.kmptoolkit.clipboard.ClipboardManager
 import com.mobilebytelabs.kmptoolkit.clipboard.ClipboardManagerConfig
 import org.koin.core.module.dsl.viewModel
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.qualifier
 import org.koin.dsl.module
+import org.koin.plugin.module.dsl.viewModel
 
 
 val appModule = module {
@@ -31,12 +34,7 @@ val appModule = module {
         ClipboardManager(ClipboardManagerConfig(async = true) )
     }
 
-    viewModel<AuthViewModel> {
-        AuthViewModel(
-            repository = get(),
-            clipboardManager = get()
-        )
-    }
+    viewModel<AuthViewModel>()
 
     viewModel<SettingsViewModel> {
         SettingsViewModel(appSettingsStore = get(qualifier<AppSettings>()))
@@ -115,9 +113,5 @@ val appModule = module {
         )
     }
 
-    viewModel<com.github.saintleva.sourcechew.ui.screens.download.DownloadBranchViewModel> {
-        com.github.saintleva.sourcechew.ui.screens.download.DownloadBranchViewModel(
-            downloadBranchUseCase = get()
-        )
-    }
+    viewModel<DownloadBranchViewModel>()
 }

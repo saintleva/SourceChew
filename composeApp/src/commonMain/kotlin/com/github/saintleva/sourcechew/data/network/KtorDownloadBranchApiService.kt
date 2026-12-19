@@ -8,7 +8,10 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.plugins.onDownload
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.parameter
 import io.ktor.client.request.prepareGet
+import io.ktor.client.request.url
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.contentLength
 import io.ktor.http.isSuccess
@@ -19,21 +22,23 @@ import kotlinx.coroutines.ensureActive
 
 private const val DOWNLOAD_BUFFER_SIZE = 8192
 
-class KtorDownloadBranchApiService(
+abstract class BaseKtorDownloadBranchApiService(
     private val httpClient: HttpClient
 ) : DownloadBranchApiService {
+
+    protected abstract fun HttpRequestBuilder.configureDownloadRequest(branchRef: BranchRef)
 
     override suspend fun downloadBranchZip(
         branchRef: BranchRef,
         onChunk: ChunkConsumer,
         onProgress: (bytesDownloaded: Long, totalBytes: Long?) -> Unit
     ): Result<Unit, DetailsError> {
-        val logTag = "KtorDownloadBranchApiService"
+        val logTag = this::class.simpleName ?: "KtorDownloadBranchApiService"
 
         return executeSafeApiCall(logTag) {
-            val statement = httpClient.prepareGet(
-                "/repos/${branchRef.repoRef.owner}/${branchRef.repoRef.name}/zipball/${branchRef.branch}"
-            ) {
+            val statement = httpClient.prepareGet {
+                configureDownloadRequest(branchRef)
+
                 expectSuccess = false
                 onDownload { bytesSentTotal, contentLength ->
                     val total = if ((contentLength != null) && (contentLength > 0L)) contentLength else null
@@ -72,5 +77,26 @@ class KtorDownloadBranchApiService(
             totalBytesRead += read.toLong()
             onProgress(totalBytesRead, totalBytes)
         }
+    }
+}
+
+class KtorGithubDownloadBranchApiService(
+    httpClient: HttpClient
+) : BaseKtorDownloadBranchApiService(httpClient) {
+
+    override fun HttpRequestBuilder.configureDownloadRequest(branchRef: BranchRef) {
+        url("/repos/${branchRef.repoRef.owner}/${branchRef.repoRef.name}/zipball/${branchRef.branch}")
+    }
+}
+
+class KtorProxyDownloadBranchApiService(
+    httpClient: HttpClient
+) : BaseKtorDownloadBranchApiService(httpClient) {
+
+    override fun HttpRequestBuilder.configureDownloadRequest(branchRef: BranchRef) {
+        url("/download")
+        parameter("owner", branchRef.repoRef.owner)
+        parameter("repo", branchRef.repoRef.name)
+        parameter("ref", branchRef.branch)
     }
 }

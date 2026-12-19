@@ -4,9 +4,11 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.okio.OkioStorage
 import com.github.saintleva.sourcechew.BuildKonfig
+import com.github.saintleva.sourcechew.data.network.DownloadBranchApiService
+import com.github.saintleva.sourcechew.data.network.KtorGithubDownloadBranchApiService
+import com.github.saintleva.sourcechew.data.secure.MultiplatformSettingsKeyValueStorage
 import com.github.saintleva.sourcechew.data.secure.SecureKeyValueStorage
 import com.github.saintleva.sourcechew.data.storage.preferences.AppPreferences
-import com.github.saintleva.sourcechew.data.secure.MultiplatformSettingsKeyValueStorage
 import com.russhwolf.settings.ExperimentalSettingsImplementation
 import com.russhwolf.settings.KeychainSettings
 import com.russhwolf.settings.Settings
@@ -52,7 +54,7 @@ actual val platformModule = module {
         )
     }
 
-    single<Path>(org.koin.core.qualifier.qualifier("BranchStorageDirectory")) {
+    single<Path>(qualifier = BranchStorageDirectoryQualifier) {
         val directory = NSFileManager.defaultManager.URLForDirectory(
             directory = NSDocumentDirectory,
             inDomain = NSUserDomainMask,
@@ -62,5 +64,9 @@ actual val platformModule = module {
         )
         val stringPath = requireNotNull(directory?.path) + "/repos"
         Path(stringPath)
+    }
+
+    single<DownloadBranchApiService> {
+        KtorGithubDownloadBranchApiService(httpClient = get(qualifier = MainHttpClientQualifier))
     }
 }
